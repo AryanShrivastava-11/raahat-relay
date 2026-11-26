@@ -44,37 +44,42 @@
     for(const id of reports) if(answers[id]) map[id]=answers[id].state;
     return map;
   }
-  function walk(map, allowUnknown){
-    const graph=new Map(nodes.map(n=>[n.id,[]]));
-    for(const e of edges) if(map[e.id]==="open" || (allowUnknown && map[e.id]==="unknown")){
-      graph.get(e.a).push(e.b);graph.get(e.b).push(e.a);
-    }
-    const visited=new Set(["depot"]),queue=["depot"];
-    for(let i=0;i<queue.length;i++) for(const next of graph.get(queue[i])) {
-      if(!visited.has(next)){visited.add(next);queue.push(next);}
-    }
-    return visited;
-  }
-  function access(map){
-    const open=walk(map,false), possible=walk(map,true);
-    return Object.fromEntries(villages.map(v=>[v.id,open.has(v.id)?"reachable":possible.has(v.id)?"uncertain":"isolated"]));
-  }
-  function rank(map){
-    const before=access(map);
-    return edges.filter(e=>map[e.id]==="unknown").map(e=>{
-      function newly(state){
-        const after=access({...map,[e.id]:state});
-        return villages.filter(v=>before[v.id]==="uncertain" && after[v.id]!=="uncertain").map(v=>v.id);
+  function analyzeNetwork(nodes,edges,depotId){
+    const villages=nodes.filter(n=>n.type==="village");
+    function walk(map, allowUnknown){
+      const graph=new Map(nodes.map(n=>[n.id,[]]));
+      for(const e of edges) if(map[e.id]==="open" || (allowUnknown && map[e.id]==="unknown")){
+        graph.get(e.a).push(e.b);graph.get(e.b).push(e.a);
       }
-      const open=newly("open"),closed=newly("closed");
-      return {id:e.id,open,closed,minimum:Math.min(open.length,closed.length),sum:open.length+closed.length};
-    }).sort((a,b)=> b.minimum-a.minimum || b.sum-a.sum || a.id.localeCompare(b.id));
+      const visited=new Set([depotId]),queue=[depotId];
+      for(let i=0;i<queue.length;i++) for(const next of graph.get(queue[i])) {
+        if(!visited.has(next)){visited.add(next);queue.push(next);}
+      }
+      return visited;
+    }
+    function access(map){
+      const open=walk(map,false), possible=walk(map,true);
+      return Object.fromEntries(villages.map(v=>[v.id,open.has(v.id)?"reachable":possible.has(v.id)?"uncertain":"isolated"]));
+    }
+    function rank(map){
+      const before=access(map);
+      return edges.filter(e=>map[e.id]==="unknown").map(e=>{
+        function newly(state){
+          const after=access({...map,[e.id]:state});
+          return villages.filter(v=>before[v.id]==="uncertain" && after[v.id]!=="uncertain").map(v=>v.id);
+        }
+        const open=newly("open"),closed=newly("closed");
+        return {id:e.id,open,closed,minimum:Math.min(open.length,closed.length),sum:open.length+closed.length};
+      }).sort((a,b)=> b.minimum-a.minimum || b.sum-a.sum || a.id.localeCompare(b.id));
+    }
+    return {access,rank};
   }
+  const {access,rank}=analyzeNetwork(nodes,edges,"depot");
   function sanitize(input){
     if(!Array.isArray(input))return [];
     return [...new Set(input.filter(id=>typeof id==="string" && Object.hasOwn(answers,id)))].slice(0,budget);
   }
-  const api={nodes,edges,villages,answers,budget,states,access,rank,sanitize};
+  const api={nodes,edges,villages,answers,budget,states,access,rank,sanitize,analyzeNetwork};
   root.Relay=api;
   if(typeof module!=="undefined" && module.exports)module.exports=api;
 })(globalThis);

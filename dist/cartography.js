@@ -71,16 +71,17 @@
   function draw(){
     if(!world||!c.clientWidth)return;
     const w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);
-    c.width=Math.round(w*d);c.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);
-    const s=Math.min(w/848,(h-30)/415)*z,ox=(w-900*s)/2+pan[0],oy=(h-430*s)/2+pan[1]+10;
+    if(c.width!==Math.round(w*d))c.width=Math.round(w*d);if(c.height!==Math.round(h*d))c.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);
+    const s=Math.min(w/900,(h-44)/430)*z;
+    pan=[Math.max(-W*s*.42,Math.min(W*s*.42,pan[0])),Math.max(-H*s*.42,Math.min(H*s*.42,pan[1]))];
+    const ox=(w-900*s)/2+pan[0],oy=(h-430*s)/2+pan[1]+10;
     ctx.fillStyle="#203a2c";ctx.fillRect(0,0,w,h);
-    ctx.drawImage(earth,0,0,earth.width,earth.height,0,0,w,h);
-    // Overscan the artwork beyond the drawing bounds to keep variable panel ratios filled.
-    ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);ctx.drawImage(earth,-120,-75,1140,580);ctx.drawImage(earth,0,0,W,H);
+    ctx.save();ctx.translate(ox,oy);ctx.scale(s,s);ctx.drawImage(earth,0,0,W,H);
     hit=[];
     const colors={open:"#a2d196",unknown:"#f3be63",closed:"#f08774"};
     for(const e of edges){
       const pts=points(e),state=world.states[e.id];
+      for(let i=1;i<pts.length;i++)hit.push({id:e.id,segment:[pts[i-1],pts[i]].map(([x,y])=>[x*s+ox,y*s+oy])});
       line(ctx,pts,"#192c24",5.2/s);
       line(ctx,pts,colors[state],(state==="unknown"?1.8:1.6)/s,state==="unknown"?[4.5/s,4/s]:[]);
       if(world.states[e.id]==="unknown"||Relay.answers[e.id]){
@@ -110,10 +111,31 @@
     }
     ctx.restore();
   }
-  c.addEventListener("pointerdown",e=>{drag={x:e.clientX,y:e.clientY,p:[...pan]};ignore=false;c.setPointerCapture(e.pointerId)});
-  c.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5)ignore=true;if(ignore){pan=[drag.p[0]+dx,drag.p[1]+dy];draw()}});
-  c.addEventListener("pointerup",e=>{drag=null;if(ignore)return;const b=c.getBoundingClientRect();const distances=hit.map(t=>({...t,d:Math.hypot(t.x-e.clientX+b.left,t.y-e.clientY+b.top)})).sort((a,b)=>a.d-b.d);if(distances[0]?.d<24)world.choose(distances[0].id)});
-  c.addEventListener("pointercancel",()=>{drag=null});
+  function distance(t,x,y){
+    if(!t.segment)return Math.hypot(t.x-x,t.y-y);
+    const [[ax,ay],[bx,by]]=t.segment,dx=bx-ax,dy=by-ay;
+    const f=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy||1)));
+    return Math.hypot(ax+dx*f-x,ay+dy*f-y);
+  }
+  c.addEventListener("pointerdown",e=>{
+    if(drag||e.button!==0)return;
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,p:[...pan]};ignore=false;c.setPointerCapture(e.pointerId);
+  });
+  c.addEventListener("pointermove",e=>{
+    if(drag?.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(Math.hypot(dx,dy)>5)ignore=true;
+    if(ignore){pan=[drag.p[0]+dx,drag.p[1]+dy];draw()}
+  });
+  c.addEventListener("pointerup",e=>{
+    if(drag?.id!==e.pointerId)return;
+    drag=null;if(ignore)return;
+    const box=c.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top;
+    const hits=hit.map(t=>({...t,d:distance(t,x,y)}));
+    const pick=hits.filter(t=>!t.segment&&t.d<10).sort((a,b)=>a.d-b.d)[0] || hits.filter(t=>t.d<8).sort((a,b)=>a.d-b.d)[0];
+    if(pick)world.choose(pick.id);
+  });
+  for(const event of ["pointercancel","lostpointercapture"])c.addEventListener(event,e=>{if(drag?.id===e.pointerId)drag=null});
   new ResizeObserver(draw).observe(c);
   function zoom(f){z=Math.max(.8,Math.min(2.4,z*f));draw()}
   document.querySelector("#zoomIn").onclick=()=>zoom(1.2);document.querySelector("#zoomOut").onclick=()=>zoom(1/1.2);document.querySelector("#fit").onclick=()=>{z=1;pan=[0,0];draw()};

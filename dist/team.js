@@ -1,0 +1,153 @@
+(function(){
+  "use strict";
+  const host=document.querySelector("#teamPanel"),prefix="raahat.team.v1.",keyId="raahat.activeTeam";
+  const $=s=>host.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const uid=()=> "r"+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+  const labels={reachable:"Reported route",uncertain:"Needs verification",isolated:"Mapped routes blocked",unmapped:"No route mapped"};
+  let current=null,w=null,focusRoad=null,addMode=false,point=null,storageIssue="",tab="network";
+  const names=new Map();let lastStored=null;
+  function localStorageSnapshot(){try{return localStorage.getItem(prefix+current)}catch{return null}}
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const key=localStorage.key(i);if(!key?.startsWith(prefix))continue;
+      try{const saved=TeamModel.validate(JSON.parse(localStorage.getItem(key)));names.set(key.slice(prefix.length),saved.name)}catch{storageIssue="A saved map could not be read. Other maps remain available."}
+    }
+    const saved=localStorage.getItem(keyId);if(names.has(saved))open(saved);
+  }catch{storageIssue="Local storage is unavailable. Export your work before closing this tab."}
+  function open(id){
+    const next=TeamModel.validate(JSON.parse(localStorage.getItem(prefix+id)));
+    w=next;current=id;lastStored=JSON.stringify(next);focusRoad=null;point=null;addMode=false;tab="network";localStorage.setItem(keyId,id);
+  }
+  function persist(){
+    try{const encoded=JSON.stringify(w);localStorage.setItem(prefix+current,encoded);lastStored=encoded;localStorage.setItem(keyId,current);storageIssue=""}
+    catch{storageIssue="This map is only in memory. Export a copy before closing or switching maps."}
+    names.set(current,w.name);
+  }
+  function create(next){TeamModel.validate(next);current=uid();w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
+  function mutate(fn){
+    const stored=localStorageSnapshot();
+    if(stored && stored!==lastStored)throw Error("Another tab updated this map. Reopen it from Saved maps before editing.");
+    const next=structuredClone(w);fn(next);TeamModel.validate(next);w=next;persist();render();
+  }
+  function field(label,html){return '<label class="team-field">'+label+html+'</label>'}
+  function input(id,limit=80){return '<input id="'+id+'" required maxlength="'+limit+'">'}
+  function btn(id,text,primary=false){return '<button type="button" class="'+(primary?"primary":"secondary")+'" id="'+id+'">'+text+'</button>'}
+  function download(){
+    const url=URL.createObjectURL(new Blob([JSON.stringify(w)],{type:"application/json"}));const a=document.createElement("a");
+    a.href=url;a.download=w.name.replace(/[^\p{L}\p{N} -]/gu,"").slice(0,60)+".raahat.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }
+  function alertBox(msg){const el=$("#teamError");el.textContent=msg;el.scrollIntoView({block:"nearest"})}
+  function panelForm(title,body,callback){
+    const d=document.querySelector("#dialog");
+    document.querySelector("#dialogKicker").textContent="TEAM WORKSPACE";
+    document.querySelector("#dialogBody").innerHTML='<h2>'+title+'</h2><form id="teamForm">'+body+'<p role="alert" class="team-error"></p><button type="submit" class="primary">Save</button></form>';
+    d.setAttribute("aria-label",title);d.showModal();
+    const f=d.querySelector("form");f.onsubmit=async e=>{e.preventDefault();const submit=f.querySelector('[type="submit"]');submit.disabled=true;try{await callback(f);d.close()}catch(err){f.querySelector('[role="alert"]').textContent=err.message}finally{submit.disabled=false}};
+  }
+  const val=(f,id)=>f.querySelector("#"+id).value.trim();
+  async function imageData(file){
+    if(!file)return {image:null,ratio:1.9};
+    if(file.size>12*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))throw Error("Choose a PNG, JPEG or WebP image under 12 MB.");
+    const url=URL.createObjectURL(file),img=new Image();
+    try{
+      img.src=url;await img.decode();const ratio=img.width/img.height;
+      if(ratio<.2||ratio>5)throw Error("Crop the map to an aspect ratio between 1:5 and 5:1.");
+      const c=document.createElement("canvas"),factor=Math.min(1,1280/Math.max(img.width,img.height));
+      c.width=Math.max(1,Math.round(img.width*factor));c.height=Math.max(1,Math.round(img.height*factor));
+      const g=c.getContext("2d");g.fillStyle="white";g.fillRect(0,0,c.width,c.height);g.drawImage(img,0,0,c.width,c.height);
+      return {image:c.toDataURL("image/jpeg",.74),ratio};
+    }finally{URL.revokeObjectURL(url)}
+  }
+  function newMap(){
+    panelForm("Create a team map",field("Operation or area name",input("mapName"))+field("Local map image (optional)",'<input id="photo" type="file" accept="image/png,image/jpeg,image/webp">')+'<p>Use a photo or exported map you can share. With no image, you can sketch a network on a blank canvas.</p>',async f=>{
+      const img=await imageData(f.querySelector("#photo").files[0]);create({version:1,name:val(f,"mapName"),...img,nodes:[],edges:[],reports:[]});
+    });
+  }
+  function place(x,y,existing){
+    const first=!w.nodes.length;
+    const fields=field("Place name",input("placeName"))+(first||existing?.type==="depot"?'<p>This is the relief depot. All route checks start here.</p>':field("Place type",'<select id="kind"><option value="village">Village</option><option value="junction">Junction</option></select>'));
+    panelForm(existing?"Edit place":"Add a place",fields,f=>{
+      mutate(next=>{
+        const n={id:existing?.id||uid(),x,y,name:val(f,"placeName"),type:first||existing?.type==="depot"?"depot":val(f,"kind")};
+        if(existing)next.nodes[next.nodes.findIndex(v=>v.id===existing.id)]=n;else next.nodes.push(n);
+        addMode=false;point=null;
+      });
+    });
+    if(existing){document.querySelector("#placeName").value=existing.name;if(document.querySelector("#kind"))document.querySelector("#kind").value=existing.type}
+  }
+  function road(){
+    const opts=w.nodes.map(n=>'<option value="'+n.id+'">'+esc(n.name)+'</option>').join("");
+    panelForm("Connect two places",field("Road or crossing name",input("roadName"))+field("From",'<select id="from">'+opts+'</select>')+field("To",'<select id="to">'+opts+'</select>')+'<p>The road starts unverified. Record a field report when you know its truck access.</p>',f=>{
+      mutate(next=>next.edges.push({id:uid(),name:val(f,"roadName"),a:val(f,"from"),b:val(f,"to")}));
+    });document.querySelector("#to").selectedIndex=1;
+  }
+  function report(roadId){
+    const options=w.edges.map(e=>'<option value="'+e.id+'">'+esc(e.name)+'</option>').join("");
+    panelForm("Record a field report",field("Road",'<select id="which">'+options+'</select>')+field("Truck access",'<select id="roadState"><option value="unknown">Unverified</option><option value="open">Reported open</option><option value="closed">Reported closed</option></select>')+field("Source or team callsign",input("source"))+field("Observed at (local time)",'<input type="datetime-local" required id="observed">')+field("Field note (optional)",'<textarea id="details" maxlength="400" rows="2"></textarea>'),f=>{
+      const at=new Date(val(f,"observed"));if(!Number.isFinite(+at)||+at>Date.now()+60000)throw Error("Choose an observation time in the past.");
+      mutate(next=>next.reports.push({road:val(f,"which"),state:val(f,"roadState"),source:val(f,"source"),at:at.toISOString(),note:val(f,"details")}));
+    });
+    const now=new Date();document.querySelector("#observed").value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
+    if(roadId)document.querySelector("#which").value=roadId;
+  }
+  function draw(model){
+    const c=$("#teamCanvas");if(!c)return;
+    const d=Math.min(devicePixelRatio||1,2),box=c.getBoundingClientRect();if(!box.width)return;
+    c.width=Math.round(box.width*d);c.height=Math.round(box.height*d);const g=c.getContext("2d");g.scale(d,d);
+    const pts=new Map(w.nodes.map(n=>[n.id,[n.x*box.width,n.y*box.height]]));
+    for(const e of w.edges){
+      const a=pts.get(e.a),b=pts.get(e.b);g.setLineDash([]);g.beginPath();g.moveTo(...a);g.lineTo(...b);g.strokeStyle="#183325";g.lineWidth=e.id===focusRoad?7:5;g.stroke();
+      g.lineWidth=e.id===focusRoad?4:2.6;g.strokeStyle={open:"#91d997",closed:"#ff9076",unknown:"#ffcf70"}[model.states[e.id]];
+      g.setLineDash(model.states[e.id]==="unknown"?[7,5]:[]);g.stroke();
+    }
+    g.setLineDash([]);g.font="600 13px system-ui";g.lineJoin="round";g.textAlign="center";
+    for(const n of w.nodes){
+      const [x,y]=pts.get(n.id);g.beginPath();g.arc(x,y,n.type==="depot"?7:5,0,Math.PI*2);g.fillStyle=n.type==="depot"?"#fa9871":"#e9f2da";g.fill();g.lineWidth=2;g.strokeStyle="#193025";g.stroke();
+      const half=g.measureText(n.name).width/2+3,lx=Math.max(half,Math.min(box.width-half,x)),ly=y<24?y+22:y-11;
+      g.lineWidth=3;g.strokeText(n.name,lx,ly);g.fillStyle="white";g.fillText(n.name,lx,ly);
+    }
+    if(point){g.strokeStyle="#fe925b";g.lineWidth=2;g.strokeRect(point.x*box.width-7,point.y*box.height-7,14,14)}
+    c.onclick=e=>{
+      const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
+      if(addMode){place(x,y);return}
+      const n=w.nodes.find(n=>Math.hypot((n.x-x)*b.width,(n.y-y)*b.height)<12);
+      if(n)place(n.x,n.y,n);
+    };
+    c.onkeydown=e=>{
+      if(!addMode)return;
+      const dir={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
+      if(dir){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+dir[0])),y:Math.max(0,Math.min(1,point.y+dir[1]))};draw(model)}
+      if(e.key==="Enter"){e.preventDefault();place(point.x,point.y)}
+    };
+  }
+  let observer;
+  function render(){
+    observer?.disconnect();
+    const pick=names.size?field("Saved maps",'<select id="saved"><option value="">Choose a map</option>'+[...names].map(([id,n])=>'<option value="'+esc(id)+'" '+(id===current?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select>'):"";
+    host.innerHTML='<div class="team-toolbar">'+pick+btn("newMap","Create map",!w)+btn("importTeam","Import workspace")+(w?btn("exportTeam","Export workspace"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
+    $("#newMap").onclick=newMap;$("#importTeam").onclick=()=>$("#readTeam").click();
+    $("#readTeam").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>3*1024*1024)throw Error("Choose a workspace export under 3 MB.");create(JSON.parse(await file.text()))}catch(err){alertBox(err.message)}};
+    if($("#saved"))$("#saved").onchange=e=>{if(!e.target.value){render();return}try{open(e.target.value);render()}catch{alertBox("Unable to read this saved map.")}};
+    if(!w){$("#teamContent").innerHTML='<div class="card team-intro"><div class="eyebrow">LOCAL COORDINATION</div><h2>Start with the roads your team knows.</h2><p>Upload a map image or sketch from memory. Mark a depot and villages, connect them by road, then record reports as volunteers check in.</p><p class="hint">This workspace stays in your browser. Export a snapshot to hand it to another coordinator.</p></div>';return}
+    $("#exportTeam").onclick=download;
+    const model=TeamModel.summarize(w),best=model.rank[0],roadById=new Map(w.edges.map(e=>[e.id,e])),nodeById=new Map(w.nodes.map(n=>[n.id,n]));
+    if(!roadById.has(focusRoad))focusRoad=best?.id||w.edges[0]?.id;
+    const log=[...w.reports].reverse().map(r=>'<article class="logrow"><strong>'+esc(roadById.get(r.road).name)+' · '+esc(r.state)+'</strong><p>'+esc(r.source)+' · observed '+esc(new Date(r.at).toLocaleString())+'</p>'+esc(r.note)+'</article>').join("");
+    $("#teamContent").innerHTML='<div class="team-title"><h2>'+esc(w.name)+'</h2><span class="hint">'+w.nodes.length+' places · '+w.edges.length+' roads</span></div><div class="team-tabs">'+btn("network","Network")+btn("reports","Report history ("+w.reports.length+")")+'</div><div id="teamView"></div>';
+    $("#network").onclick=()=>{tab="network";render()};$("#reports").onclick=()=>{tab="reports";render()};$(tab==="network"?"#network":"#reports").setAttribute("aria-pressed","true");
+    if(tab==="reports"){$("#teamView").innerHTML='<section class="card">'+(log||'<div class="empty">No volunteer reports yet.</div>')+'</section>';return}
+    const ranks=best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
+    const options=w.edges.map(e=>'<option value="'+e.id+'" '+(e.id===focusRoad?"selected":"")+'>'+esc(e.name)+' · '+model.states[e.id]+'</option>').join("");
+    const rows=w.nodes.filter(n=>n.type==="village").map(n=>'<tr><td>'+esc(n.name)+'</td><td>'+labels[model.access[n.id]]+'</td></tr>').join("");
+    $("#teamView").innerHTML='<div class="operations"><div class="card"><div class="tablehead"><h2>Local network</h2><div class="head-actions">'+btn("addPlace",addMode?"Cancel placement":"Add place")+btn("addRoad","Connect places")+'</div></div><div class="team-map"><div id="imagePlane"><canvas tabindex="0" id="teamCanvas" aria-label="Local network. During placement use arrow keys and Enter."></canvas></div></div><p class="team-caption">'+(addMode?'Tap the map to place '+(!w.nodes.length?'the depot':'a village or junction')+'. Keyboard: arrows move, Enter places.':"Lines represent connections entered by your team. Add each road that could carry a truck.")+'</p></div><section class="card team-side"><div class="eyebrow">NEXT VERIFICATION</div>'+ranks+(w.edges.length?field("Road to update",'<select id="fieldRoad">'+options+'</select>')+'<p class="hint" id="roadDetail"></p>'+btn("addReport","Record field report",true):"")+'</section></div><section class="card tablecard"><div class="tablehead"><h2>Village access</h2></div>'+(rows?'<table><thead><tr><th>Village</th><th>From the depot</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Add a village to see its truck access.</div>')+'</section>';
+    const plane=$("#imagePlane");plane.style.aspectRatio=w.ratio;plane.style.maxWidth='min(100%, '+Math.round(480*w.ratio)+'px)';
+    if(w.image)plane.style.backgroundImage='url("'+w.image+'")';
+    $("#addPlace").onclick=()=>{addMode=!addMode;point=addMode?{x:.5,y:.5}:null;render();if(addMode)$("#teamCanvas").focus()};
+    $("#addRoad").disabled=w.nodes.length<2;$("#addRoad").onclick=road;
+    function detail(){const e=roadById.get(focusRoad),last=model.latest.get(focusRoad);$("#roadDetail").textContent=nodeById.get(e.a).name+" ↔ "+nodeById.get(e.b).name+(last?" · "+last.source+" · "+new Date(last.at).toLocaleString():" · Awaiting report")}
+    if($("#verifyBest"))$("#verifyBest").onclick=()=>report(best.id);
+    if($("#fieldRoad")){detail();$("#fieldRoad").onchange=e=>{focusRoad=e.target.value;detail();draw(model)};$("#addReport").onclick=()=>report(focusRoad)}
+    observer=new ResizeObserver(()=>draw(model));observer.observe(plane);draw(model);
+  }
+  window.TeamDesk={render};
+})();

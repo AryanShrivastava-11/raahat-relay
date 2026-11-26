@@ -1,10 +1,18 @@
 # Raahat Relay
 
-An interactive, offline-capable flood-response planning exercise. You coordinate a relief depot, eight villages and three verification calls. The website ranks which crossing to check next and explains what each possible answer would establish.
+An offline-capable flood-response planning prototype with a local team workspace and a separate training exercise. You coordinate a relief depot, eight villages and three verification calls. The website ranks which crossing to check next and explains what each possible answer would establish.
 
 ## Run the demo
 
 Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork are bundled locally. For a stable browser storage origin, run `python3 -m http.server 8000 --directory dist` in the project directory and open `http://localhost:8000`. The distributed single-file HTML release runs by double-clicking it. No API keys, sign-in or build step are needed.
+
+## Use your own map
+
+Choose **Use your own map**, then **Create map**. Upload a local PNG, JPEG or WebP, or start with a blank sketch. Add the depot first, then villages and junctions. Connect the places with the relevant roads. Each connection starts unverified. An uploaded image is a backdrop and the coordinator supplies the road connections.
+
+Record who observed each road, when it was observed and whether trucks could pass. The most recent observation for each road controls the analysis. A village with no mapped connection has its own label. The team desk has no three-call limit. Reports stay in browser storage. Export the workspace to hand over a snapshot, and import it as a separate copy on another device. Exports include the backdrop and report contents. Simultaneous devices do not synchronise.
+
+A useful field test is to replay a previous shift with one coordinator. Time the map setup and compare how many correct village assessments they reach after the same three calls using their usual tools and this desk. Record cases where an omitted road or an old observation changed their conclusion.
 
 ## One-minute walkthrough
 
@@ -22,7 +30,7 @@ The browser runs a deterministic graph engine. A breadth-first search over repor
 
 For each candidate crossing, the engine simulates one open and one closed report. It ranks by the smaller number of newly resolved villages first, then the sum across both outcomes, then a stable crossing ID. This is a one-step heuristic. Two uncertain roads in series can require two calls to reveal their full value. Real-world priorities would also depend on urgency, travel time and report reliability.
 
-The cartography uses canvas, schematic road geometry and generated contours. Controls support zoom, dragging and fitting the map. The road selector and village table provide keyboard alternatives to map selection. Village details show an example path and the state of each road. Browser storage remembers only the ordered crossing IDs on this device. The field log supports undo.
+The cartography uses canvas, schematic road geometry and generated contours. Controls support zoom, dragging and fitting the map. The road selector and village table provide keyboard alternatives to map selection. Village details show an example path and the state of each road. In the training exercise, browser storage remembers the ordered crossing IDs on this device. The field log supports undo.
 
 ## Evidence and scope
 

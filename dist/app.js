@@ -21,6 +21,7 @@
   const icon=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[id]+'</svg>';
   document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
   const meta={
+    team:["Team maps","Team maps","Map your local roads and record what volunteers report.","map"],
     overview:["Overview","Operations overview","Coordinate relief access across the Barak Valley exercise network.","grid"],
     map:["Network map","Network map","Inspect crossings, follow roads, and verify access from the relief depot.","map"],
     villages:["Village access","Village access","Review each village’s current connection to the relief depot.","village"],
@@ -43,7 +44,7 @@
   $("#closeDialog").onclick=()=>$("#dialog").close();
   $("#dialog").onclick=e=>{if(e.target===$("#dialog")){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close()}};
   function brief(){modal("SCENARIO BRIEF",'<h2>The Barak Valley exercise</h2><p>You coordinate one relief depot serving eight villages. Four crossings need verification. You have three calls to learn where a food truck can go.</p><ol><li>Inspect the map or choose a crossing in the verification queue.</li><li>Place a simulated call to reveal a fixed field report.</li><li>Check which villages changed status and use your remaining calls.</li></ol><blockquote>Green means a route uses only roads reported open. Amber means access still depends on an unknown road. Red means every mapped route is blocked.</blockquote><p>The Assam floods inspired this exercise. The map, roads, village placements and reports are illustrative. Results apply only to the exercise network. <a href="https://www.nrsc.gov.in/nrscnew/assets/pdf/maps_dms/Cachar_Assam_2022_VAP.pdf" target="_blank" rel="noopener noreferrer">View the historical NRSC flood map</a>.</p><button class="primary" id="briefDone">Open operations desk</button>');$("#briefDone").onclick=()=>{$("#dialog").close();navigate("overview")}}
-  $("#brief").onclick=brief;$("#guideSide").onclick=brief;
+  $("#brief").onclick=brief;$("#guideSide").onclick=()=>view==="team"?modal("TEAM MAP GUIDE","<h2>Working with your map</h2><ol><li>Create a map using a local image or blank canvas.</li><li>Place the depot and villages, then connect them with all relevant roads.</li><li>Choose a road and record who observed its status and when.</li><li>Export the workspace for a shift handover.</li></ol>"):brief;
   $("#mobileMenu").onclick=()=>{$("#mobileMenu").setAttribute("aria-expanded",document.body.classList.toggle("menu-open"))};
   function navigate(v){
     if(!meta[v])v="overview";view=v;document.body.classList.remove("menu-open");$("#mobileMenu").setAttribute("aria-expanded",false);
@@ -99,13 +100,20 @@
   function render(){
     const data=R.states(calls),access=R.access(data),rank=R.rank(data);
     if(!rank.some(r=>r.id===selected))selected=rank[0]?.id||null;
-    $("#nav").innerHTML=Object.entries(meta).map(([id,[name,,,ic]])=>'<button data-view="'+id+'" title="'+name+'" '+(view===id?'class="active" aria-current="page"':'')+'>'+icon(ic)+'<span>'+name+'</span></button>').join("");
+    $("#nav").innerHTML=Object.entries(meta).map(([id,[name,,,ic]])=>(id==="overview"?'<span class="demo-nav-label">TRAINING EXERCISE</span>':"")+'<button data-view="'+id+'" title="'+name+'" '+(view===id?'class="active" aria-current="page"':'')+'>'+icon(ic)+'<span>'+name+'</span></button>').join("");
     $("#title").textContent=meta[view][1];$("#crumb").textContent=meta[view][0];$("#subtitle").textContent=meta[view][2];
-    $("#stats").innerHTML=stats(access);$("#stats").hidden=view==="log";
+    const team=view==="team";
+    $("#teamPanel").hidden=!team;$("#myMap").hidden=team;$("#brief").hidden=team;$("#lower").hidden=team;
+    $(".exercise").lastChild.textContent=team?" Local workspace":" Simulation mode";
+    $(".scenario-block strong").textContent=team?"Team workspace":"Training channel";
+    $(".scenario-block small").textContent=team?"Saved on this device":"Local simulation";
+    $(".pagefoot").textContent=team?"Raahat Relay · Local team planning":"Raahat Relay · Flood response planning exercise";
+    if(team)TeamDesk.render();
+    $("#stats").innerHTML=stats(access);$("#stats").hidden=view==="log"||team;
     $("#operations").hidden=view!=="overview"&&view!=="map";document.body.classList.toggle("mapview",view==="map");
     $("#expandMap").ariaLabel=view==="map"?"Return to overview":"Expand map";$("#expandMap").title=$("#expandMap").ariaLabel;
     $("#dispatchBody").innerHTML=queue(rank,access);
-    $("#lower").innerHTML=view==="log"?logs():view==="map"?"":table(access,view==="villages");
+    $("#lower").innerHTML=view==="log"?logs():view==="map"||team?"":table(access,view==="villages");
     document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>navigate(b.dataset.view));
     document.querySelectorAll("[data-village]").forEach(b=>b.onclick=()=>village(b.dataset.village));
     if($("#filter"))$("#filter").onchange=e=>{filter=e.target.value;render();$("#filter").focus()};
@@ -117,6 +125,7 @@
       if(node(id)?.type==="village")village(id);
       else if(R.answers[id] && data[id]==="unknown" && calls.length<R.budget){selected=id;render();notify(edge(id).name+" selected.")}
       else if(R.answers[id])modal("CROSSING STATUS",'<h2>'+edge(id).name+'</h2><p>'+(calls.includes(id)?R.answers[id].text:"This crossing remains unverified. Your shift has ended.")+'</p>');
+      else if(edge(id))modal("ROAD STATUS","<h2>"+edge(id).name+"</h2><p>Briefing status for trucks: "+data[id]+".</p>");
       else if(id==="depot")modal("NETWORK ORIGIN","<h2>Relief depot</h2><p>All access calculations start here. The exercise checks roads for a loaded relief truck.</p>");
     }});
   }

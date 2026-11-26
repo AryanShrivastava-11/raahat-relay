@@ -35,3 +35,9 @@ The included GitHub Actions workflow checks every push and pull request once ins
 ## Model and reasoning record
 
 The implementation used the GPT-6-based Codex assistant identified in this chat. Work included source research, algorithm design, local implementation, automated testing, browser interaction and release packaging. The trace specifies no independently verifiable reasoning-effort tier or per-stage model switches. Decisions that need exact correctness, including road access and the call budget, use deterministic code at runtime. The product requires no model API or paid inference.
+
+## Custom-map iteration
+
+User feedback identified the fixed scenario and map interaction problems. The revised team desk accepts a local image or blank sketch, named depots, villages, junctions, road connections and time-stamped field observations. The original training exercise remains available. Both use the same graph analysis. The team workspace distinguishes an unmapped village from an observed closure.
+
+The training renderer formerly drew three overlapping copies of the terrain. It now draws one, tests road segments for taps, and tracks the initiating pointer during a drag. Browser testing created a new blank map, placed a depot and village, connected a road, recorded an open report, reloaded the map, checked report history and exercised the zoom and fit controls. Additional automated checks cover custom networks, incomplete mapping, delayed reports, snapshot roundtrips and import validation. Field usefulness remains unverified.
