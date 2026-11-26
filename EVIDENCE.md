@@ -1,0 +1,37 @@
+# Codex evidence pack
+
+## Understand
+
+The user requested a serious, real-world hackathon project and asked for a plain-language explanation before implementation. The project narrowed to a coordinator deciding which crossing to verify with a limited call budget during a flood exercise. The Cachar satellite flood assessment supplies historical context. Local roads and volunteers were simulated. Field interviews and operational validation are pending.
+
+## Plan
+
+The conversation established a depot, a road graph, two searches for reachability, and counterfactual ranking of potential calls. The release uses an eight-village scenario with a detour so a closed crossing does not automatically imply isolation. A single-device implementation keeps the exercise reproducible and works offline.
+
+## Build
+
+Codex implemented the graph, report ranking, browser persistence, interactive canvas map, responsive dashboard, route inspector, field log, and replay controls. The initial conversation proposed a server-backed stack. A browser-local implementation supports the requested portable demo with no installation. The separate engine is shared by the website and Node tests.
+
+## Test
+
+Nine Node tests cover network integrity, initial counts, rankings, detours, alternate paths, saved-state sanitisation, replay and final outcomes. The consistency test enumerates all 81 partial assignments against each compatible complete road configuration. The deterministic benchmark compares the policy with all 24 possible three-call orders across 16 possible worlds.
+
+## Review
+
+Browser checks observed the opening counts, Market Bridge report, three affected villages, the three-call finish, the field log, reload persistence and reset. Visual inspection identified a crowded brand treatment and a village label near the map overlay. Spacing and map padding were adjusted. Ranking is a greedy information-gain heuristic with equal village weights. It does not model medical urgency, observer errors, travel time or field safety.
+
+## Document
+
+README.md includes the problem, algorithm, demo script, file guide, scope, source citation and repeatable benchmark commands. AGENTS.md records the rules for preserving semantics and the offline release.
+
+## Ship
+
+The release includes a browser-openable single-file demo and the full source project. The local preview was served over HTTP and exercised in the in-app browser. Public GitHub publication and the competition submission are separate later steps.
+
+## Automate
+
+The included GitHub Actions workflow checks every push and pull request once installed in a GitHub repository. Local tests and the benchmark ran during development. A hosted GitHub Actions run has not been performed.
+
+## Model and reasoning record
+
+The implementation used the GPT-6-based Codex assistant identified in this chat. Work included source research, algorithm design, local implementation, automated testing, browser interaction and release packaging. The trace specifies no independently verifiable reasoning-effort tier or per-stage model switches. Decisions that need exact correctness, including road access and the call budget, use deterministic code at runtime. The product requires no model API or paid inference.

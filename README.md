@@ -1,0 +1,57 @@
+# Raahat Relay
+
+An interactive, offline-capable flood-response planning exercise. You coordinate a relief depot, eight villages and three verification calls. The website ranks which crossing to check next and explains what each possible answer would establish.
+
+## Run the demo
+
+Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork are bundled locally. For a stable browser storage origin, run `python3 -m http.server 8000 --directory dist` in the project directory and open `http://localhost:8000`. The distributed single-file HTML release runs by double-clicking it. No API keys, sign-in or build step are needed.
+
+## One-minute walkthrough
+
+1. Start on Operations overview. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
+2. Call the field volunteer at Market Bridge. The exercise report confirms a truck crossed it. Ujanpara, Kamaltola and Dhankandi become reachable.
+3. Check Canal Road. It is closed. Rupnagar remains uncertain because an unverified detour exists.
+4. Check Old Ford. Its closure eliminates the detour. The desk now classifies all eight villages. Open Field log to inspect the evidence in order.
+5. Undo the last call or restart the exercise. Try checking Hill Pass first and compare what you learned.
+
+The scenario has fixed answers, so alternative call orders can be compared fairly. Calling a volunteer reveals an authored message. It never places a real call.
+
+## How it works
+
+The browser runs a deterministic graph engine. A breadth-first search over reported-open roads finds confirmed routes. A second search adds unverified roads, giving an upper bound on reachable villages. Villages in the second set only are uncertain. Villages outside both sets are isolated within the mapped exercise.
+
+For each candidate crossing, the engine simulates one open and one closed report. It ranks by the smaller number of newly resolved villages first, then the sum across both outcomes, then a stable crossing ID. This is a one-step heuristic. Two uncertain roads in series can require two calls to reveal their full value. Real-world priorities would also depend on urgency, travel time and report reliability.
+
+The cartography uses canvas, schematic road geometry and generated contours. Controls support zoom, dragging and fitting the map. The road selector and village table provide keyboard alternatives to map selection. Village details show an example path and the state of each road. Browser storage remembers only the ordered crossing IDs on this device. The field log supports undo.
+
+## Evidence and scope
+
+The historical context comes from [NRSC’s 2022 Cachar flood assessment](https://www.nrsc.gov.in/nrscnew/assets/pdf/maps_dms/Cachar_Assam_2022_VAP.pdf). All village placements, roads, truck conditions and volunteer reports in the exercise are illustrative. The project has no live flood or traffic feed, multi-user dispatch backend or operational validation.
+
+The project uses plain JavaScript, HTML and CSS so judges can run a complete exercise without installing software or relying on a map provider. Production code has no package dependencies. Node.js 22+ is used for tests and benchmarking.
+
+## Verify
+
+```sh
+node --test tests/*.test.js
+node scripts/benchmark.js
+```
+
+The benchmark enumerates all 24 distinct three-call orders for the same budget. On the fixed demo, following recommendations resolves 8 of 8 villages. Uniformly random call order averages 6.75. Across all 16 equally weighted open/closed assignments, the respective means are 7.5 and 6.75. These results describe this particular synthetic network.
+
+## Source guide
+
+| File | Role |
+| --- | --- |
+| dist/engine.js | Scenario, network search, saved-state validation and crossing ranking |
+| dist/cartography.js | Map rendering, hit testing, zoom and pan |
+| dist/app.js | Navigation, exercise flow, village routes, field log and state persistence |
+| dist/index.html and dist/style.css | Responsive operations desk |
+| tests/engine.test.js | Automated graph correctness and state regression checks |
+| scripts/benchmark.js | Reproducible baseline evaluation |
+| EVIDENCE.md | Codex lifecycle record and validation limits |
+| .github/workflows/checks.yml | Test and benchmark workflow for a future GitHub repository |
+
+## Submission description
+
+Raahat Relay helps a flood-relief coordinator decide which road report to verify first. Judges play a three-call exercise, inspect the reasoning behind each recommendation, and see which villages have a confirmed truck route after each report.
