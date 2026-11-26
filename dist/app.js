@@ -47,7 +47,7 @@
   $("#brief").onclick=brief;
   $("#guideSide").onclick=()=>{
     if(view!=="team"){brief();return}
-    modal("TEAM MAP GUIDE",'<h2>Working with your map</h2><ol><li>Search for a place or enter coordinates, zoom in, then choose the area to download.</li><li>Tap a depot and destinations on the highlighted roads. Open the field desk to save them.</li><li>Record field observations and export the workspace for your next shift.</li></ol><h3>Offline examples</h3><p>Explore Cachar, reopen Sonai, or try a blocked-road supply request at Riverside shelter.</p><div class="actions"><button class="secondary" id="openExample">Explore Cachar</button><button class="primary" id="openSonaiGuide">Open Sonai demo</button><button class="secondary" id="airExample">Try air-support example</button></div>');
+    modal("TEAM MAP GUIDE",'<h2>Working with your map</h2><ol><li>Search for a place or enter coordinates, zoom in, then choose the area to download.</li><li>Tap a depot and destinations on the highlighted roads. Open the field desk to save them.</li><li>Record field observations and export the workspace for your next shift.</li></ol><h3>Where your work is saved</h3><p>Maps, field reports, air requests and receipts save automatically in this browser on this device. Use Export workspace for a JSON backup or to move a map to another browser.</p><h3>Offline examples</h3><p>Explore Cachar, reopen Sonai, or try a blocked-road supply request at Riverside shelter.</p><div class="actions"><button class="secondary" id="openExample">Explore Cachar</button><button class="primary" id="openSonaiGuide">Open Sonai demo</button><button class="secondary" id="airExample">Try air-support example</button></div>');
     $("#openExample").onclick=()=>{$("#dialog").close();TeamDesk.showExample()};
     $("#airExample").onclick=()=>{$("#dialog").close();TeamDesk.openAirExample()};
     $("#openSonaiGuide").onclick=()=>{$("#dialog").close();TeamDesk.openDemo()};
@@ -118,7 +118,7 @@
     $("#teamPanel").hidden=!team;$("#myMap").hidden=team;$("#brief").hidden=team;$("#lower").hidden=team;
     $(".exercise").lastChild.textContent=team?" Local workspace":" Simulation mode";
     $(".scenario-block strong").textContent=team?"Team workspace":"Training channel";
-    $(".scenario-block small").textContent=team?"Saved on this device":"Local simulation";
+    if(!team)$(".scenario-block small").textContent="Local simulation";
     $(".pagefoot").textContent=team?"Raahat Relay · Local team planning":"Raahat Relay · Flood response planning exercise";
     if(team)TeamDesk.render();else TeamDesk.detach();
     $("#stats").innerHTML=stats(access);$("#stats").hidden=view==="log"||team;

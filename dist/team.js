@@ -5,31 +5,49 @@
   const uid=()=> "r"+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
   const labels={reachable:"Reported route",uncertain:"Needs verification",isolated:"Mapped routes blocked",unmapped:"No route mapped"};
   let current=null,w=null,focusRoad=null,addMode=false,point=null,storageIssue="",tab="network",areaSetup=false;
-  const names=new Map();let lastStored=null;
+  const demoKey="sonai-demo",airDemoKey="air-handover-demo";
+  const maps=new Map(),drafts=new Map();let lastStored=null;
+  const memoryNotice="These changes are only in this tab. Export a copy before closing it.";
+  function remember(id,map){
+    maps.set(id,{name:map.name,sonai:id===demoKey||AreaDesk.isDemo(map)});
+  }
+  function rememberActive(){
+    try{localStorage.setItem(keyId,current)}
+    catch{if(!storageIssue)storageIssue="The browser could not remember which map to reopen."}
+  }
   function localStorageSnapshot(){try{return localStorage.getItem(prefix+current)}catch{return null}}
   try{
     for(let i=0;i<localStorage.length;i++){
       const key=localStorage.key(i);if(!key?.startsWith(prefix))continue;
-      try{const saved=TeamModel.validate(JSON.parse(localStorage.getItem(key)));names.set(key.slice(prefix.length),saved.name)}catch{storageIssue="A saved map could not be read. Other maps remain available."}
+      try{const saved=TeamModel.validate(JSON.parse(localStorage.getItem(key)));remember(key.slice(prefix.length),saved)}catch{storageIssue="A saved map could not be read. Other maps remain available."}
     }
-    const saved=localStorage.getItem(keyId);if(names.has(saved))open(saved);
+    const saved=localStorage.getItem(keyId);if(maps.has(saved))open(saved);
   }catch{storageIssue="Local storage is unavailable. Export your work before closing this tab."}
   function open(id){
-    const next=TeamModel.validate(JSON.parse(localStorage.getItem(prefix+id)));
-    areaSetup=false;w=next;current=id;lastStored=JSON.stringify(next);focusRoad=null;point=null;addMode=false;tab="network";localStorage.setItem(keyId,id);
+    const draft=drafts.get(id);
+    const encoded=draft?draft.lastStored:localStorage.getItem(prefix+id);
+    const next=draft?draft.map:TeamModel.validate(JSON.parse(encoded));
+    areaSetup=false;w=next;current=id;lastStored=encoded;focusRoad=null;point=null;addMode=false;
+    tab=id===airDemoKey?"air":"network";storageIssue=draft?memoryNotice:"";
+    remember(id,next);rememberActive();
   }
   function persist(){
-    try{const encoded=JSON.stringify(w);localStorage.setItem(prefix+current,encoded);lastStored=encoded;localStorage.setItem(keyId,current);storageIssue=""}
-    catch{storageIssue="This map is only in memory. Export a copy before closing or switching maps."}
-    names.set(current,w.name);
+    try{
+      const encoded=JSON.stringify(w);localStorage.setItem(prefix+current,encoded);
+      lastStored=encoded;drafts.delete(current);storageIssue="";rememberActive();
+    }catch{
+      drafts.set(current,{map:w,lastStored});storageIssue=memoryNotice;
+    }
+    remember(current,w);
   }
   function create(next,id=uid()){TeamModel.validate(next);areaSetup=false;current=id;lastStored=null;w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
-  const demoKey="sonai-demo";
   function openDemo(){
     if(w && (current===demoKey||AreaDesk.isDemo(w))){
       if(localStorageSnapshot()!==null){try{open(current)}catch{}}
       areaSetup=false;render();return;
     }
+    const draft=[...drafts].find(([id,v])=>id===demoKey||AreaDesk.isDemo(v.map));
+    if(draft){open(draft[0]);render();return}
     try{
       const existing=[];
       for(let i=0;i<localStorage.length;i++){
@@ -42,7 +60,7 @@
       }
       // Prefer the copy with the most field work when upgrading from duplicate demos.
       existing.sort((a,b)=>b.count-a.count||a.id.localeCompare(b.id));
-      if(existing.length){open(existing[0].id);names.set(current,w.name);render();return}
+      if(existing.length){open(existing[0].id);render();return}
     }catch{}
     create(AreaDesk.demo(),demoKey);
   }
@@ -60,7 +78,7 @@
     a.href=url;a.download=w.name.replace(/[^\p{L}\p{N} -]/gu,"").slice(0,60)+".raahat.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
   function clearSelection(id){
-    names.delete(id);
+    maps.delete(id);drafts.delete(id);
     if(current===id){
       current=null;w=null;lastStored=null;focusRoad=null;point=null;addMode=false;tab="network";
     }
@@ -83,8 +101,24 @@
     };
   }
   window.addEventListener("storage",event=>{
-    if(!event.key?.startsWith(prefix)||event.newValue!==null)return;
+    if(event.storageArea!==localStorage)return;
+    if(event.key===null){
+      for(const id of maps.keys())if(!drafts.has(id))clearSelection(id);
+      if(!host.hidden){
+        const dialog=document.querySelector("#dialog");
+        if(!w&&dialog.open)dialog.close();
+        render();
+      }
+      return;
+    }
+    if(!event.key.startsWith(prefix))return;
     const id=event.key.slice(prefix.length);
+    if(event.newValue!==null){
+      try{remember(id,TeamModel.validate(JSON.parse(event.newValue)))}catch{return}
+      if(!host.hidden)refreshMenu();
+      return;
+    }
+    if(drafts.has(id))return;
     if(current===id && !host.hidden && document.querySelector("#dialog").open)document.querySelector("#dialog").close();
     clearSelection(id);if(!host.hidden)render();
   });
@@ -197,14 +231,45 @@
   }
   let observer;
   function detach(){observer?.disconnect();observer=null}
+  function refreshMenu(){
+    const select=$("#saved");if(!select)return;
+    const note=document.querySelector(".scenario-block small");
+    if(!host.hidden)note.textContent=!w?(maps.size?"Choose a workspace":"No map saved yet"):drafts.has(current)?"Changes only in this tab":"Saved in this browser";
+    select.parentElement.hidden=!maps.size;
+    select.replaceChildren(new Option("Choose a map area","browse"));
+    if(areaSetup==="example")select.add(new Option("Explore Cachar","region"));
+    const group=label=>{
+      const el=document.createElement("optgroup");el.label=label;select.append(el);return el;
+    };
+    if(maps.size){
+      const saved=group("Workspaces");
+      for(const [id,map] of maps)saved.append(new Option(map.name,"map:"+id));
+      const sonai=[...maps.values()].some(map=>map.sonai);
+      if(!sonai||!maps.has(airDemoKey)){
+        const examples=group("Open an example");
+        if(!sonai)examples.append(new Option("Open Sonai demo","example:sonai"));
+        if(!maps.has(airDemoKey))examples.append(new Option("Open air-support example","example:air"));
+      }
+    }
+    select.value=areaSetup==="example"?"region":areaSetup||!current?"browse":"map:"+current;
+  }
+  function switchMap(value){
+    if(value==="browse"){areaSetup=true;render();return}
+    if(value==="example:sonai"){openDemo();return}
+    if(value==="example:air"){openAirExample();return}
+    if(!value.startsWith("map:"))return;
+    try{open(value.slice(4));render()}
+    catch{refreshMenu();alertBox("Unable to read this saved map.")}
+  }
   function render(){
     detach();
-    const pick=names.size?field("Saved maps",'<select id="saved"><option value="">Choose a map</option>'+[...names].map(([id,n])=>'<option value="'+esc(id)+'" '+(id===current?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select>'):"";
+    const pick=field("Saved maps",'<select id="saved"></select>');
     host.innerHTML='<div class="team-toolbar">'+pick+((w||areaSetup==="example")?btn("preloadArea",w?(areaSetup?"Back to workspace":"Choose map area"):"Choose map area"):"")+btn("newMap","Create map")+btn("importTeam","Import workspace")+(w&&!areaSetup?btn("exportTeam","Export workspace")+btn("deleteTeam","Delete map"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
+    refreshMenu();
     if($("#preloadArea"))$("#preloadArea").onclick=()=>{areaSetup=!areaSetup;render()};
     $("#newMap").onclick=newMap;$("#importTeam").onclick=()=>$("#readTeam").click();
     $("#readTeam").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>3*1024*1024)throw Error("Choose a workspace export under 3 MB.");create(JSON.parse(await file.text()))}catch(err){alertBox(err.message)}};
-    if($("#saved"))$("#saved").onchange=e=>{if(!e.target.value){render();return}try{open(e.target.value);render()}catch{alertBox("Unable to read this saved map.")}};
+    $("#saved").onchange=e=>switchMap(e.target.value);
     if(w&&!areaSetup){$("#exportTeam").onclick=download;$("#deleteTeam").onclick=askDelete}
     if(areaSetup==="example"){observer=RegionPicker.setup($("#teamContent"),create,openDemo);return}
     if(!w||areaSetup){observer=WorldPicker.setup($("#teamContent"),create);return}
@@ -244,10 +309,10 @@
     observer=new ResizeObserver(()=>draw(model,onVillage));observer.observe(plane);draw(model,onVillage);
   }
   function openAirExample(){
-    const id="air-handover-demo";
+    const id=airDemoKey;
     if(current===id&&w){areaSetup=false;tab="air";render();return}
     let saved=false;try{saved=localStorage.getItem(prefix+id)!==null}catch{}
-    if(saved){try{open(id)}catch{alertBox("Unable to read the saved air-support example.");return}}
+    if(saved||drafts.has(id)){try{open(id)}catch{alertBox("Unable to read the saved air-support example.");return}}
     else create(AirDesk.example(uid()),id);
     tab="air";render();
   }

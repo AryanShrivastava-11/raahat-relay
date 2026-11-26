@@ -14,7 +14,7 @@ The highlighted green corridors connect the chosen stops through eligible two-wa
 
 Discovering new roads requires internet access. Once saved, the field workspace includes geographic bounds, road geometry, reference roads, source way IDs and reports. It works offline in the downloaded release. The hosted site and localhost preview also display online street tiles while browsing. Opening the single HTML file directly uses a bundled world outline and the downloaded road overlay.
 
-For the bundled offline example, open **Team maps → How it works → Open Sonai demo**. Opening it again uses the saved workspace, including existing field reports. **Explore Cachar** opens the earlier regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
+For the bundled offline example, open **Team maps → How it works → Open Sonai demo**. Once you have a workspace, the **Saved maps** dropdown lets you reopen it, try the other example, or select **Choose a map area** to return to the world map. Reopening an example keeps its reports. **Explore Cachar** opens the regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
 
 ## Coordinate an air-support request
 
@@ -28,7 +28,9 @@ When road access changes, the desk flags the outstanding request. A coordinator 
 
 Choose **Team maps**, then **Create map**. Upload a local PNG, JPEG or WebP, or start with a blank sketch. Add the depot first, then villages and junctions. Connect the places with the relevant roads. Each connection starts unverified. An uploaded image is a backdrop and the coordinator supplies the road connections.
 
-Record who observed each road, when it was observed and whether trucks could pass. The most recent observation for each road controls the analysis. A village with no mapped connection has its own label. The team desk has no three-call limit. Reports stay in browser storage. Export the workspace to hand over a snapshot, and import it as a separate copy on another device. Exports include the backdrop and report contents. Simultaneous devices do not synchronise.
+Record who observed each road, when it was observed and whether trucks could pass. The most recent observation for each road controls the analysis. A village with no mapped connection has its own label. The team desk has no three-call limit.
+
+**Saved in this browser** means the map, road reports, air requests and receipts are stored automatically in this site's local storage. Reopening the same site in the same browser profile restores them. Clearing site data removes those copies. Use **Export workspace** to download a JSON backup and **Import workspace** to restore it or hand it over to another device. If the browser cannot save a change, the sidebar says **Changes only in this tab**. Export before closing the tab.
 
 A useful field test is to replay a previous shift with one coordinator. Time the map setup and compare how many correct village assessments they reach after the same three calls using their usual tools and this desk. Record cases where an omitted road or an old observation changed their conclusion.
 
