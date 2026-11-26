@@ -21,7 +21,7 @@
   const icon=id=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+shapes[id]+'</svg>';
   document.querySelectorAll("[data-icon]").forEach(el=>el.innerHTML=icon(el.dataset.icon));
   const meta={
-    team:["Team maps","Team maps","Choose a preloaded area or build a local network for field reports.","map"],
+    team:["Team maps","Team maps","Select local roads and destinations for your field reports.","map"],
     overview:["Overview","Operations overview","Coordinate relief access across the Barak Valley exercise network.","grid"],
     map:["Network map","Network map","Inspect crossings, follow roads, and verify access from the relief depot.","map"],
     villages:["Village access","Village access","Review each village’s current connection to the relief depot.","village"],
@@ -44,7 +44,7 @@
   $("#closeDialog").onclick=()=>$("#dialog").close();
   $("#dialog").onclick=e=>{if(e.target===$("#dialog")){const b=e.target.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)e.target.close()}};
   function brief(){modal("SCENARIO BRIEF",'<h2>The Barak Valley exercise</h2><p>You coordinate one relief depot serving eight villages. Four crossings need verification. You have three calls to learn where a food truck can go.</p><ol><li>Inspect the map or choose a crossing in the verification queue.</li><li>Place a simulated call to reveal a fixed field report.</li><li>Check which villages changed status and use your remaining calls.</li></ol><blockquote>Green means a route uses only roads reported open. Amber means access still depends on an unknown road. Red means every mapped route is blocked.</blockquote><p>The Assam floods inspired this exercise. The map, roads, village placements and reports are illustrative. Results apply only to the exercise network. <a href="https://www.nrsc.gov.in/nrscnew/assets/pdf/maps_dms/Cachar_Assam_2022_VAP.pdf" target="_blank" rel="noopener noreferrer">View the historical NRSC flood map</a>.</p><button class="primary" id="briefDone">Open operations desk</button>');$("#briefDone").onclick=()=>{$("#dialog").close();navigate("overview")}}
-  $("#brief").onclick=brief;$("#guideSide").onclick=()=>view==="team"?modal("TEAM MAP GUIDE","<h2>Working with your map</h2><ol><li>On the Sonai map, choose your depot and three destinations, then open the field desk.</li><li>For another area, create or import a local map.</li><li>Choose a road and record who observed its status and when.</li><li>Export the workspace for a shift handover.</li></ol>"):brief;
+  $("#brief").onclick=brief;$("#guideSide").onclick=()=>view==="team"?modal("TEAM MAP GUIDE","<h2>Working with your map</h2><ol><li>Pan and zoom the southern Cachar map, then select Use this area. Choose a depot and three connected destinations to open the field desk.</li><li>For a quick example, select Open Sonai demo. For locations beyond the downloaded coverage, create or import a local map.</li><li>Choose a road and record who observed its status and when.</li><li>Export the workspace for a shift handover.</li></ol>"):brief;
   $("#mobileMenu").onclick=()=>{$("#mobileMenu").setAttribute("aria-expanded",document.body.classList.toggle("menu-open"))};
   function navigate(v){
     if(!meta[v])v="overview";view=v;document.body.classList.remove("menu-open");$("#mobileMenu").setAttribute("aria-expanded",false);
@@ -113,7 +113,7 @@
     $(".scenario-block strong").textContent=team?"Team workspace":"Training channel";
     $(".scenario-block small").textContent=team?"Saved on this device":"Local simulation";
     $(".pagefoot").textContent=team?"Raahat Relay · Local team planning":"Raahat Relay · Flood response planning exercise";
-    if(team)TeamDesk.render();
+    if(team)TeamDesk.render();else TeamDesk.detach();
     $("#stats").innerHTML=stats(access);$("#stats").hidden=view==="log"||team;
     $("#operations").hidden=view!=="overview"&&view!=="map";document.body.classList.toggle("mapview",view==="map");
     $("#expandMap").ariaLabel=view==="map"?"Return to overview":"Expand map";$("#expandMap").title=$("#expandMap").ariaLabel;

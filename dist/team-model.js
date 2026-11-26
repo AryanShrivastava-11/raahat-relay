@@ -8,8 +8,16 @@
     check(w?.version===1 && name(w.name,80),"Choose a Raahat Relay workspace export with a map name.");
     check(w.image===null || (typeof w.image==="string"&&w.image.length<1300000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(w.image)),"The map image must be a supported offline JPEG.");
     check(Number.isFinite(w.ratio)&&w.ratio>=0.2&&w.ratio<=5,"Invalid map dimensions.");
-    check(Array.isArray(w.nodes)&&w.nodes.length<=120&&Array.isArray(w.edges)&&w.edges.length<=240&&Array.isArray(w.reports)&&w.reports.length<=2000,"This local workspace supports 120 places, 240 roads and 2,000 reports.");
-    if(w.baseArea!==undefined)check(w.baseArea==="sonai-cachar-v1"&&w.license==="ODbL-1.0"&&w.attribution==="© OpenStreetMap contributors","Unsupported area or missing source attribution.");
+    const regional=w.baseArea==="cachar-window-v1";
+    const nodeLimit=regional?160:120;
+    check(Array.isArray(w.nodes)&&w.nodes.length<=nodeLimit&&Array.isArray(w.edges)&&w.edges.length<=240&&Array.isArray(w.reports)&&w.reports.length<=2000,"This local workspace supports "+nodeLimit+" places, 240 roads and 2,000 reports.");
+    if(w.baseArea!==undefined)check((regional||w.baseArea==="sonai-cachar-v1")&&w.license==="ODbL-1.0"&&w.attribution==="© OpenStreetMap contributors","Unsupported area or missing source attribution.");
+    if(regional){
+      const b=w.bounds,extent=root.RegionalArea?.bounds;
+      check(extent && Array.isArray(b) && b.length===4 && b.every(Number.isFinite) &&
+        b[0]>=extent[0] && b[1]>=extent[1] && b[2]<=extent[2] && b[3]<=extent[3] &&
+        b[2]-b[0]>1e-7 && b[3]-b[1]>1e-7,"Invalid geographic coverage for the selected area.");
+    }
     const ids=new Set();
     function id(value){check(typeof value==="string"&&/^[a-zA-Z][a-zA-Z0-9_-]{0,63}$/.test(value)&&!Object.hasOwn(Object.prototype,value)&&!ids.has(value),"Every place and road needs a unique ID.");ids.add(value)}
     for(const n of w.nodes){

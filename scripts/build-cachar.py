@@ -13,12 +13,19 @@ import sys
 import xml.etree.ElementTree as ET
 
 SOURCE = pathlib.Path(sys.argv[1])
+regional = "--regional" in sys.argv[2:]
 root = ET.parse(SOURCE).getroot()
 def tags(element):
     return {t.get("k"): t.get("v") for t in element.findall("tag")}
 
 positions = {int(n.get("id")): (float(n.get("lon")),float(n.get("lat"))) for n in root.iter("node")}
 node_tags = {int(n.get("id")): tags(n) for n in root.iter("node") if n.find("tag") is not None}
+bounds = root.find("bounds")
+west,south,east,north = [float(bounds.get(key)) for key in ("minlon","minlat","maxlon","maxlat")]
+def in_coverage(i):
+    lon,lat = positions[i]
+    return west <= lon <= east and south <= lat <= north
+
 cos_lat = math.cos(math.radians(24.73))
 def metres(i,j):
     x,y = positions[i]
@@ -41,6 +48,8 @@ for way in root.iter("way"):
     for a,b in zip(ids,ids[1:]):
         if a==b or any(n not in positions or node_tags.get(n,{}).get("barrier") in {"block","bollard","gate","lift_gate"} for n in (a,b)):
             continue
+        if regional and not (in_coverage(a) and in_coverage(b)):
+            continue
         roads[a][b] = roads[b][a] = (metres(a,b),wid)
 
 def route(start,end,avoid=None):
@@ -60,6 +69,8 @@ def route(start,end,avoid=None):
 
 # Each candidate is a named OSM place node. The depot is a coordinator choice.
 place_ids=[6241309608,245725657,6247259728,12224115214,12224186293,12224186294,12224186902,12225705614]
+if regional:
+    place_ids += [12224186295,12224186904,12269558083,12269558084,12282771683,12375838501]
 anchors={}
 for i in place_ids:
     road_node=min(roads,key=lambda j:metres(i,j))
@@ -97,11 +108,14 @@ for i in sorted(ends):
             path.append(next(iter(network[path[-1]]-{path[-2]})))
         seen.update(tuple(sorted(pair)) for pair in zip(path,path[1:]))
         if path[0]!=path[-1]:segments.append(path)
-assert len(ends)<=120 and len(segments)<=240
+if not regional:
+    assert len(ends)<=120 and len(segments)<=240
 
 coords={i:(positions[i][0]*cos_lat,-positions[i][1]) for i in network}
 xs,ys=zip(*coords.values());x0,x1=min(xs),max(xs);y0,y1=min(ys),max(ys)
 pad=.065*max(x1-x0,y1-y0);x0-=pad;x1+=pad;y0-=pad;y1+=pad
+if regional:
+    x0,x1,y0,y1 = west*cos_lat,east*cos_lat,-north,-south
 def xy(i):
     x,y=coords[i];return [round((x-x0)/(x1-x0),6),round((y-y0)/(y1-y0),6)]
 def short(i):return "p"+str(i)
@@ -118,6 +132,8 @@ for index,path in enumerate(segments,1):
 data={"id":"sonai-cachar-v1","area":"Sonai, Cachar","ratio":round((x1-x0)/(y1-y0),6),"nodes":nodes,"edges":edges,"places":[dict(id=short(i),**a) for i,a in anchors.items()],"sourceSha256":hashlib.sha256(SOURCE.read_bytes()).hexdigest(),"bounds":[x0/cos_lat,-y1,x1/cos_lat,-y0],"license":"ODbL-1.0","attribution":"© OpenStreetMap contributors"}
 # Thin context lines reproduce nearby mapped roads and rivers. They do not
 # enter the planning graph. Keep their density low at local-map scale.
+if regional:
+    data.update(id="cachar-window-v1",area="Southern Cachar",bounds=[west,south,east,north])
 context={"roads":[],"water":[]}
 for way in root.iter("way"):
     t=tags(way)
@@ -128,14 +144,27 @@ for way in root.iter("way"):
         n=int(ref.get("ref"))
         if n not in positions:continue
         lon,lat=positions[n];x=(lon*cos_lat-x0)/(x1-x0);y=(-lat-y0)/(y1-y0)
-        if -.05<x<1.05 and -.05<y<1.05:
+        margin = 0 if regional else .05
+        if -margin<=x<=1+margin and -margin<=y<=1+margin:
             if not points or math.hypot((x-points[-1][0])*data["ratio"],y-points[-1][1])>.004:
                 points.append([round(x,4),round(y,4)])
         else:
             if len(points)>1:context[group].append(points)
             points=[]
     if len(points)>1:context[group].append(points)
+if regional:
+    context["terrain"] = []
+    for way in root.iter("way"):
+        t = tags(way)
+        kind = t.get("natural") or t.get("landuse")
+        if kind not in {"wood","orchard","water","wetland","residential"}:
+            continue
+        ring = [int(n.get("ref")) for n in way.findall("nd")]
+        if len(ring)<4 or ring[0]!=ring[-1] or not all(i in positions and in_coverage(i) for i in ring):
+            continue
+        points = [[round((positions[i][0]-west)/(east-west),5),round((north-positions[i][1])/(north-south),5)] for i in ring]
+        context["terrain"].append([kind,points])
 data["context"]=context
-out=pathlib.Path(__file__).resolve().parents[1]/"dist"/"cachar.js"
-out.write_text("globalThis.CacharArea = "+json.dumps(data,ensure_ascii=False,separators=(",",":"))+";\n")
+out=pathlib.Path(__file__).resolve().parents[1]/"dist"/("regional.js" if regional else "cachar.js")
+out.write_text(("globalThis.RegionalArea = " if regional else "globalThis.CacharArea = ")+json.dumps(data,ensure_ascii=False,separators=(",",":"))+";\n")
 print(len(nodes),"junctions and access points,",len(edges),"road sections,",len(anchors),"named places,",out.stat().st_size,"bytes")

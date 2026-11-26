@@ -6,11 +6,13 @@ An offline-capable flood-response planning prototype with a local team workspace
 
 Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork are bundled locally. For a stable browser storage origin, run `python3 -m http.server 8000 --directory dist` in the project directory and open `http://localhost:8000`. The distributed single-file HTML release runs by double-clicking it. No API keys, sign-in or build step are needed.
 
-## Open the preloaded Sonai area
+## Choose a service area
 
-On a fresh visit, **Team maps** opens the Sonai, Cachar road network. Choose a planning depot and three destinations from the village and hamlet access points. Select **Open field desk** to save a separate workspace with road geometry in place. Returning users can select **Open Sonai area** from an existing workspace.
+Open **Team maps**. Pan or zoom the southern Cachar map and select **Use this area**. The dashed outline shows the offline coverage. Pick a planning depot and three destinations by tapping access points or using the lists. The preview highlights the road sections that will be saved. Select **Open field desk** to record observations. Returning users can choose **Choose map area** to create another workspace.
 
-The extract contains eight named locations, 75 road junctions and access points, and 92 reporting sections. Routes and classifications use only the selected corridors. Faint reference roads sit outside the planning graph. Select a road on the map or from the menu to record a report about that whole section. Every section starts unverified. The OSM origin, licence and preparation details are in [AREA-DATA.md](AREA-DATA.md).
+The bundled extract covers 14 named places and 161 planning sections. The picker uses complete sections inside the chosen view and only offers destinations connected to the selected depot. It saves a short mapped corridor to each destination and a bounded alternate where available. Every saved road starts unverified. **Open Sonai demo** opens a prepared workspace in one click. For other regions, import a workspace or create a custom map.
+
+The offline map uses Leaflet 1.9.4 and bundled OpenStreetMap geometry. Both the website and single-file release draw the map locally. See [AREA-DATA.md](AREA-DATA.md) for the geographic source, selection method and licence.
 
 ## Use your own map
 
@@ -44,7 +46,7 @@ The cartography uses canvas, schematic road geometry and generated contours. Con
 
 The historical context comes from [NRSC’s 2022 Cachar flood assessment](https://www.nrsc.gov.in/nrscnew/assets/pdf/maps_dms/Cachar_Assam_2022_VAP.pdf). All village placements, roads, truck conditions and volunteer reports in the exercise are illustrative. The project has no live flood or traffic feed, multi-user dispatch backend or operational validation.
 
-The project uses plain JavaScript, HTML and CSS so judges can run a complete exercise without installing software or relying on a map provider. Production code has no package dependencies. Node.js 22+ is used for tests and benchmarking.
+The project uses plain JavaScript, HTML and CSS with a vendored copy of Leaflet. Judges can run it without installing packages or connecting to a map provider. Node.js 22+ is used for tests and benchmarking.
 
 ## Verify
 
@@ -59,6 +61,8 @@ The benchmark enumerates all 24 distinct three-call orders for the same budget. 
 
 | File | Role |
 | --- | --- |
+| dist/picker.js and dist/picker-model.js | Offline map interaction, viewport selection and routing between chosen stops |
+| scripts/release.py | Build the single-file demo and source ZIP into a directory |
 | dist/engine.js | Scenario, network search, saved-state validation and crossing ranking |
 | dist/cartography.js | Map rendering, hit testing, zoom and pan |
 | dist/app.js | Navigation, exercise flow, village routes, field log and state persistence |
