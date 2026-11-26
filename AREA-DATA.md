@@ -1,6 +1,6 @@
-# Southern Cachar road networks
+# Geographic data and coverage
 
-The offline area covers selected mapped corridors around Sonai in Cachar, Assam, India. © OpenStreetMap contributors. The bundled geographic data and its derived planning graph are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [OpenStreetMap attribution](https://www.openstreetmap.org/copyright).
+The bundled offline example covers selected mapped corridors around Sonai in Cachar, Assam, India. © OpenStreetMap contributors. The bundled geographic data and its derived planning graph are available under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [OpenStreetMap attribution](https://www.openstreetmap.org/copyright).
 
 ## Source and preparation
 
@@ -24,3 +24,11 @@ The same source XML supplies a second extract in `dist/regional.js`. Rebuild it 
 At selection time the browser tests the full geometry of each reporting section against the visible area. A depot needs three reachable village or hamlet access points inside that area. For each of the three trips, a length-weighted shortest-path search chooses a mapped corridor. The planner checks for an alternative by excluding one section at a time, working outwards from the middle of the trip. It retains the first alternate within 145% of the original length where one exists. Saved workspaces include the union of these roads, bounds, geometry, source way IDs and attribution. Conditions come from local reports. Other plausible roads may lie outside the selected corridors.
 
 Leaflet 1.9.4 is bundled locally under its BSD 2-Clause licence. See `dist/vendor/leaflet/LICENSE`. The picker draws local vector geometry without contacting a tile service. Map data © OpenStreetMap contributors, ODbL 1.0.
+
+## Worldwide service areas
+
+The first-visit overview draws simplified, public-domain 1:110m country geometry. The bundled outline retains the exterior rings rounded to two decimal places. At street zoom on the hosted site or localhost, Leaflet displays standard OpenStreetMap tiles with visible attribution and browser caching. The app saves road vectors for offline use. [Natural Earth source](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson) · [Natural Earth public domain terms](https://www.naturalearthdata.com/about/terms-of-use/) · [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+
+A submitted place name goes to Open-Meteo geocoding, which uses GeoNames. Coordinate pairs are interpreted locally. Selecting an area requests only that bounding box from the Overpass API, with the OSM map API as a fallback. The services receive the location being looked up. Stop names, report notes and callsigns stay in the workspace. Public services can be busy or unavailable. [Open-Meteo geocoding](https://open-meteo.com/en/docs/geocoding-api) · [Overpass usage](https://dev.overpass-api.de/overpass-doc/en/preface/commons.html) · [OSM API documentation](https://wiki.openstreetmap.org/wiki/API_v0.6)
+
+A download covers a single local frame of up to 25 km², at most 12 km on its longest side, within the map projection. Dense areas may need smaller frames. The network uses shared OSM node IDs and ignores clipped segments, tagged one-way roads, roundabouts, common access restrictions and selected barriers. Each tap snaps to a point within 150 metres on an eligible road. The app splits road segments at the chosen stops, traces a shortest path from the depot, and checks for a detour up to 45% longer by excluding up to three sample segments individually. The saved workspace carries the union of the selected routes and up to 5,000 backdrop coordinates. A field report applies to a whole reporting section. Field teams still need local knowledge of current conditions, turn restrictions and vehicle limits.

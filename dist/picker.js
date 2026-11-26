@@ -1,7 +1,7 @@
 (function(root){
   "use strict";
   const A=root.RegionalArea,M=root.PickerModel;
-  function setup(host,onStart){
+  function setup(host,onStart,onDemo){
     host.innerHTML=`<div class="operations picker-layout">
       <section class="card picker-card"><div class="cardhead"><div><span class="prefix"><i class="mini-line"></i> ASSAM, INDIA</span><h2>Southern Cachar</h2></div><button id="fitArea" class="secondary" type="button">Fit coverage</button></div>
       <div id="regionMap" aria-label="Offline map of southern Cachar. Pan with arrow keys and zoom with plus or minus."></div>
@@ -149,7 +149,7 @@
       e.preventDefault();try{onStart(M.workspace(locked,depot,dest))}catch(err){q("#pickerError").textContent=err.message}
     };
     q("#fitArea").onclick=()=>{map.setMinZoom(9);fit();paint()};
-    q("#sonaiDemo").onclick=()=>onStart(root.AreaDesk.demo());
+    q("#sonaiDemo").onclick=onDemo;
     map.on("moveend zoomend",paint);paint();
     let priorWidth=mapEl.clientWidth;
     const observer=new ResizeObserver(()=>{

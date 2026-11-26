@@ -33,7 +33,9 @@
     const width=box.width,height=box.height,dpr=Math.min(devicePixelRatio||1,2);
     canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
     const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
-    const source=data.baseArea===root.RegionalArea?.id && root.RegionalArea?root.RegionalArea:A;
+    const source=data.baseArea==="osm-selection-v1"
+      ?{bounds:data.bounds,places:[],context:{roads:data.context,water:[]}}
+      :data.baseArea===root.RegionalArea?.id&&root.RegionalArea?root.RegionalArea:A;
     backdrop(ctx,width,height,source,source===A?A.bounds:data.bounds);
     const byId=new Map(data.nodes.map(n=>[n.id,n])),hits=[];
     // Paint the active road last so picking a road in the list reveals it.
@@ -75,6 +77,14 @@
     return best;
   }
   function demo(){const depot=A.places[0].id;return {...workspace(depot,initial(depot)),name:"Sonai demo · Cachar"}}
-  root.AreaDesk={workspace,demo,paint,pickSection,credit};
+  function isDemo(map){
+    if(map?.baseArea!=="sonai-cachar-v1")return false;
+    if(map.name==="Sonai demo · Cachar")return true;
+    // Earlier releases saved the prepared example under the depot name.
+    if(map.name!=="Sonai depot · Cachar")return false;
+    const expected=demo().nodes.filter(n=>n.type!=="junction");
+    return expected.every(e=>map.nodes.some(n=>n.id===e.id&&n.type===e.type));
+  }
+  root.AreaDesk={workspace,demo,isDemo,paint,pickSection,credit};
   if(typeof module!=="undefined"&&module.exports)module.exports=root.AreaDesk;
 })(globalThis);

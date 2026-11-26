@@ -1,6 +1,6 @@
 # Raahat Relay
 
-An offline-capable flood-response planning prototype with a local team workspace and a separate training exercise. You coordinate a relief depot, eight villages and three verification calls. The website ranks which crossing to check next and explains what each possible answer would establish.
+An offline-capable flood-response planning prototype with a local team workspace and a separate training exercise. In the training exercise, you coordinate a relief depot, eight villages and three verification calls. The website ranks which crossing to check next and explains what each possible answer would establish.
 
 ## Run the demo
 
@@ -8,11 +8,13 @@ Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork a
 
 ## Choose a service area
 
-Open **Team maps**. Pan or zoom the southern Cachar map and select **Use this area**. The dashed outline shows the offline coverage. Pick a planning depot and three destinations by tapping access points or using the lists. The preview highlights the road sections that will be saved. Select **Open field desk** to record observations. Returning users can choose **Choose map area** to create another workspace.
+A first visit opens **Team maps** with a world map. Search for a town or village, enter latitude and longitude, or pan and zoom. Frame a local area up to 25 km², then select **Choose map area** to download its OpenStreetMap roads. Tap a highlighted road for the depot, then one to three destinations. Name the stops and select **Open field desk** to save the workspace. Returning users can select **Choose map area** from their active workspace.
 
-The bundled extract covers 14 named places and 161 planning sections. The picker uses complete sections inside the chosen view and only offers destinations connected to the selected depot. It saves a short mapped corridor to each destination and a bounded alternate where available. Every saved road starts unverified. **Open Sonai demo** opens a prepared workspace in one click. For other regions, import a workspace or create a custom map.
+The highlighted green corridors connect the chosen stops through eligible two-way roads inside the frame. Where a nearby alternate is available, the planner also saves it. All road conditions start unverified. In areas with incomplete coverage, few eligible roads or disconnected stops, try moving a stop or adjusting the frame. The field desk supports adding places and connections manually.
 
-The offline map uses Leaflet 1.9.4 and bundled OpenStreetMap geometry. Both the website and single-file release draw the map locally. See [AREA-DATA.md](AREA-DATA.md) for the geographic source, selection method and licence.
+Discovering new roads requires internet access. Once saved, the field workspace includes geographic bounds, road geometry, reference roads, source way IDs and reports. It works offline in the downloaded release. The hosted site and localhost preview also display online street tiles while browsing. Opening the single HTML file directly uses a bundled world outline and the downloaded road overlay.
+
+For the bundled offline example, open **Team maps → How it works → Open Sonai demo**. Opening it again uses the saved workspace, including existing field reports. **Explore Cachar** opens the earlier regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
 
 ## Use your own map
 
@@ -61,6 +63,7 @@ The benchmark enumerates all 24 distinct three-call orders for the same budget. 
 
 | File | Role |
 | --- | --- |
+| dist/world-picker.js, dist/world-services.js and dist/world-roads.js | Worldwide area selection, on-demand map data and offline workspace generation |
 | dist/picker.js and dist/picker-model.js | Offline map interaction, viewport selection and routing between chosen stops |
 | scripts/release.py | Build the single-file demo and source ZIP into a directory |
 | dist/engine.js | Scenario, network search, saved-state validation and crossing ranking |

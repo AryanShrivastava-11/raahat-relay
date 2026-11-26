@@ -25,3 +25,8 @@
 @media(max-width:710px){.picker-layout{grid-template-columns:1fr}#regionMap{height:325px}.picker-legend{gap:10px;font-size:11px}.picker-main,.demo-shortcut{padding:15px 17px}}
 
 .key-road.chosen-road{height:3px;background:#347158}
+#worldMap{height:clamp(350px,49vh,530px);width:100%;isolation:isolate;background:#c8dee0;color:#284b41}
+#worldMap .leaflet-control-attribution{font-size:10px}#worldMap .leaflet-control-attribution a,.geo-credit a{color:#365e50}.world-picker .cardhead h2{overflow-wrap:anywhere}
+.world-map-foot{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;font-size:13px;color:#435e50}.geo-search{display:flex;gap:6px}.geo-search input,.world-stop input,.world-picker .team-field input{border:1px solid var(--border);border-radius:6px;background:#fff;font:inherit;color:var(--ink);padding:9px;min-width:0;width:100%}.geo-search button{padding:6px 10px}.geo-credit{display:block;margin-top:7px;font-size:11px;color:#657267}.geo-result{display:block;width:100%;background:#f4f7f1;color:#264a39;text-align:left;border:1px solid #d4dfd1;border-radius:6px;margin-top:6px;padding:8px 10px;cursor:pointer}
+.world-status:empty{display:none}.world-status:not(:empty){margin:12px 0 0;color:#684927;background:#f8f1e3;padding:8px 10px;border-radius:5px}.world-stop{display:flex;align-items:flex-end;gap:6px}.world-stop label{flex:1}.world-stop .textbtn{padding:5px;font-size:12px;margin-bottom:11px}.world-pin{background:#285b48;color:white;border:2px solid white;border-radius:50%;display:grid;place-items:center;box-shadow:0 1px 4px #15372d88}.world-pin.is-depot{background:#b9583b}
+@media(max-width:710px){#worldMap{height:310px}.world-map-foot{font-size:12px}}
