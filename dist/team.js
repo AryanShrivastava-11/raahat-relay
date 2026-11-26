@@ -23,10 +23,10 @@
     catch{storageIssue="This map is only in memory. Export a copy before closing or switching maps."}
     names.set(current,w.name);
   }
-  function create(next){TeamModel.validate(next);current=uid();w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
+  function create(next){TeamModel.validate(next);current=uid();lastStored=null;w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
   function mutate(fn){
     const stored=localStorageSnapshot();
-    if(stored && stored!==lastStored)throw Error("Another tab updated this map. Reopen it from Saved maps before editing.");
+    if(stored!==lastStored)throw Error("Another tab updated this map. Reopen it from Saved maps before editing.");
     const next=structuredClone(w);fn(next);TeamModel.validate(next);w=next;persist();render();
   }
   function field(label,html){return '<label class="team-field">'+label+html+'</label>'}
@@ -36,6 +36,35 @@
     const url=URL.createObjectURL(new Blob([JSON.stringify(w)],{type:"application/json"}));const a=document.createElement("a");
     a.href=url;a.download=w.name.replace(/[^\p{L}\p{N} -]/gu,"").slice(0,60)+".raahat.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
   }
+  function clearSelection(id){
+    names.delete(id);
+    if(current===id){
+      current=null;w=null;lastStored=null;focusRoad=null;point=null;addMode=false;tab="network";
+    }
+  }
+  function askDelete(){
+    const target=current;
+    const d=document.querySelector("#dialog"),body=document.querySelector("#dialogBody");
+    document.querySelector("#dialogKicker").textContent="TEAM WORKSPACE";
+    body.innerHTML='<h2>Delete this map?</h2><p>This removes <strong>'+esc(w.name)+'</strong>, its roads and its '+w.reports.length+' field reports from this browser. You can keep a copy using Export workspace.</p><p role="alert" class="team-error"></p><div class="actions">'+btn("keepMap","Cancel")+btn("confirmDelete","Delete map",true)+'</div>';
+    d.setAttribute("aria-label","Delete this map?");d.showModal();
+    body.querySelector("#keepMap").focus();
+    body.querySelector("#keepMap").onclick=()=>d.close();
+    body.querySelector("#confirmDelete").onclick=()=>{
+      try{
+        if(target!==current || localStorage.getItem(prefix+target)!==lastStored)throw Error("This map changed in another tab. Reopen it before deleting.");
+        if(localStorage.getItem(keyId)===target)localStorage.removeItem(keyId);
+        localStorage.removeItem(prefix+target);
+        clearSelection(target);storageIssue="";d.close();render();alertBox("Map deleted from this browser.");
+      }catch(err){body.querySelector('[role="alert"]').textContent=err.message}
+    };
+  }
+  window.addEventListener("storage",event=>{
+    if(!event.key?.startsWith(prefix)||event.newValue!==null)return;
+    const id=event.key.slice(prefix.length);
+    if(current===id && !host.hidden && document.querySelector("#dialog").open)document.querySelector("#dialog").close();
+    clearSelection(id);if(!host.hidden)render();
+  });
   function alertBox(msg){const el=$("#teamError");el.textContent=msg;el.scrollIntoView({block:"nearest"})}
   function panelForm(title,body,callback){
     const d=document.querySelector("#dialog");
@@ -124,19 +153,21 @@
   function render(){
     observer?.disconnect();
     const pick=names.size?field("Saved maps",'<select id="saved"><option value="">Choose a map</option>'+[...names].map(([id,n])=>'<option value="'+esc(id)+'" '+(id===current?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select>'):"";
-    host.innerHTML='<div class="team-toolbar">'+pick+btn("newMap","Create map",!w)+btn("importTeam","Import workspace")+(w?btn("exportTeam","Export workspace"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
+    host.innerHTML='<div class="team-toolbar">'+pick+btn("newMap","Create map",!w)+btn("importTeam","Import workspace")+(w?btn("exportTeam","Export workspace")+btn("deleteTeam","Delete map"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
     $("#newMap").onclick=newMap;$("#importTeam").onclick=()=>$("#readTeam").click();
     $("#readTeam").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>3*1024*1024)throw Error("Choose a workspace export under 3 MB.");create(JSON.parse(await file.text()))}catch(err){alertBox(err.message)}};
     if($("#saved"))$("#saved").onchange=e=>{if(!e.target.value){render();return}try{open(e.target.value);render()}catch{alertBox("Unable to read this saved map.")}};
     if(!w){$("#teamContent").innerHTML='<div class="card team-intro"><div class="eyebrow">LOCAL COORDINATION</div><h2>Start with the roads your team knows.</h2><p>Upload a map image or sketch from memory. Mark a depot and villages, connect them by road, then record reports as volunteers check in.</p><p class="hint">This workspace stays in your browser. Export a snapshot to hand it to another coordinator.</p></div>';return}
-    $("#exportTeam").onclick=download;
+    $("#exportTeam").onclick=download;$("#deleteTeam").onclick=askDelete;
     const model=TeamModel.summarize(w),best=model.rank[0],roadById=new Map(w.edges.map(e=>[e.id,e])),nodeById=new Map(w.nodes.map(n=>[n.id,n]));
     if(!roadById.has(focusRoad))focusRoad=best?.id||w.edges[0]?.id;
     const log=[...w.reports].reverse().map(r=>'<article class="logrow"><strong>'+esc(roadById.get(r.road).name)+' · '+esc(r.state)+'</strong><p>'+esc(r.source)+' · observed '+esc(new Date(r.at).toLocaleString())+'</p>'+esc(r.note)+'</article>').join("");
     $("#teamContent").innerHTML='<div class="team-title"><h2>'+esc(w.name)+'</h2><span class="hint">'+w.nodes.length+' places · '+w.edges.length+' roads</span></div><div class="team-tabs">'+btn("network","Network")+btn("reports","Report history ("+w.reports.length+")")+'</div><div id="teamView"></div>';
     $("#network").onclick=()=>{tab="network";render()};$("#reports").onclick=()=>{tab="reports";render()};$(tab==="network"?"#network":"#reports").setAttribute("aria-pressed","true");
     if(tab==="reports"){$("#teamView").innerHTML='<section class="card">'+(log||'<div class="empty">No volunteer reports yet.</div>')+'</section>';return}
-    const ranks=best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
+    const leaders=Relay.topChoices(model.rank);
+    const tiedNote=leaders.length>1?'<p>One of '+leaders.length+' equally ranked checks.</p>':'';
+    const ranks=best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+tiedNote+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
     const options=w.edges.map(e=>'<option value="'+e.id+'" '+(e.id===focusRoad?"selected":"")+'>'+esc(e.name)+' · '+model.states[e.id]+'</option>').join("");
     const rows=w.nodes.filter(n=>n.type==="village").map(n=>'<tr><td>'+esc(n.name)+'</td><td>'+labels[model.access[n.id]]+'</td></tr>').join("");
     $("#teamView").innerHTML='<div class="operations"><div class="card"><div class="tablehead"><h2>Local network</h2><div class="head-actions">'+btn("addPlace",addMode?"Cancel placement":"Add place")+btn("addRoad","Connect places")+'</div></div><div class="team-map"><div id="imagePlane"><canvas tabindex="0" id="teamCanvas" aria-label="Local network. During placement use arrow keys and Enter."></canvas></div></div><p class="team-caption">'+(addMode?'Tap the map to place '+(!w.nodes.length?'the depot':'a village or junction')+'. Keyboard: arrows move, Enter places.':"Lines represent connections entered by your team. Add each road that could carry a truck.")+'</p></div><section class="card team-side"><div class="eyebrow">NEXT VERIFICATION</div>'+ranks+(w.edges.length?field("Road to update",'<select id="fieldRoad">'+options+'</select>')+'<p class="hint" id="roadDetail"></p>'+btn("addReport","Record field report",true):"")+'</section></div><section class="card tablecard"><div class="tablehead"><h2>Village access</h2></div>'+(rows?'<table><thead><tr><th>Village</th><th>From the depot</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Add a village to see its truck access.</div>')+'</section>';

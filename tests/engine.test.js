@@ -52,3 +52,14 @@ test("the three recommended calls resolve the exercise with its fixed answers",(
   assert.deepEqual(calls,["market","canal","ford"]);
   assert.equal(Object.values(R.access(R.states(calls))).filter(v=>v==="uncertain").length,0);
 });
+test("after Market Bridge and Canal Road the two remaining calls tie, and Charpara stays blocked",()=>{
+  const known=R.states(["market","canal"]);
+  const leaders=R.topChoices(R.rank(known));
+  assert.deepEqual(leaders.map(r=>r.id).sort(),["ford","hill"]);
+  for(const {id,open,closed} of leaders){
+    assert.deepEqual(open,[]);assert.deepEqual(closed,["v7"]);
+    assert.equal(R.access({...known,[id]:"open"}).v8,"isolated");
+  }
+  assert.equal(R.access({...known,ford:"open",hill:"open"}).v7,"reachable");
+  assert.equal(R.access({...known,ford:"open",hill:"open"}).v8,"isolated");
+});

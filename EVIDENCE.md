@@ -41,3 +41,9 @@ The implementation used the GPT-6-based Codex assistant identified in this chat.
 User feedback identified the fixed scenario and map interaction problems. The revised team desk accepts a local image or blank sketch, named depots, villages, junctions, road connections and time-stamped field observations. The original training exercise remains available. Both use the same graph analysis. The team workspace distinguishes an unmapped village from an observed closure.
 
 The training renderer formerly drew three overlapping copies of the terrain. It now draws one, tests road segments for taps, and tracks the initiating pointer during a drag. Browser testing created a new blank map, placed a depot and village, connected a road, recorded an open report, reloaded the map, checked report history and exercised the zoom and fit controls. Additional automated checks cover custom networks, incomplete mapping, delayed reports, snapshot roundtrips and import validation. Field usefulness remains unverified.
+
+## Tie explanation and map deletion
+
+A user questioned the last call after Market Bridge and Canal Road. Simulating both outcomes for Old Ford and Hill Pass gives identical scores. Each closure rules out the Rupnagar detour. Each open result leaves its other crossing unknown. Charpara's embankment is already closed. The queue now identifies tied recommendations and names the villages affected by each possible answer. A regression test covers both choices.
+
+Browser checks replayed the first two calls and verified both options display “tied first”. A separate test workspace held two disposable custom maps. Cancelling a deletion preserved the selection. Confirming deletion removed the named map after a reload and preserved the other map. All 15 automated tests passed; the synthetic benchmark results were unchanged.

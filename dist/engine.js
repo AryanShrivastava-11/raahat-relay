@@ -75,11 +75,16 @@
     return {access,rank};
   }
   const {access,rank}=analyzeNetwork(nodes,edges,"depot");
+  function topChoices(ranked){
+    if(!ranked.length)return [];
+    const first=ranked[0];
+    return ranked.filter(r=>r.minimum===first.minimum && r.sum===first.sum);
+  }
   function sanitize(input){
     if(!Array.isArray(input))return [];
     return [...new Set(input.filter(id=>typeof id==="string" && Object.hasOwn(answers,id)))].slice(0,budget);
   }
-  const api={nodes,edges,villages,answers,budget,states,access,rank,sanitize,analyzeNetwork};
+  const api={nodes,edges,villages,answers,budget,states,access,rank,sanitize,analyzeNetwork,topChoices};
   root.Relay=api;
   if(typeof module!=="undefined" && module.exports)module.exports=api;
 })(globalThis);

@@ -14,12 +14,14 @@ Record who observed each road, when it was observed and whether trucks could pas
 
 A useful field test is to replay a previous shift with one coordinator. Time the map setup and compare how many correct village assessments they reach after the same three calls using their usual tools and this desk. Record cases where an omitted road or an old observation changed their conclusion.
 
+Select **Team maps → Saved maps → Delete map** to remove one workspace, including its reports, from this browser. The dialog displays the map name before you confirm.
+
 ## One-minute walkthrough
 
 1. Start on Operations overview. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
 2. Call the field volunteer at Market Bridge. The exercise report confirms a truck crossed it. Ujanpara, Kamaltola and Dhankandi become reachable.
 3. Check Canal Road. It is closed. Rupnagar remains uncertain because an unverified detour exists.
-4. Check Old Ford. Its closure eliminates the detour. The desk now classifies all eight villages. Open Field log to inspect the evidence in order.
+4. Old Ford and Hill Pass now tie. Both are needed for the Rupnagar detour. Choosing Old Ford reveals its closure, which eliminates the detour. The desk now classifies all eight villages. Open Field log to inspect the evidence in order.
 5. Undo the last call or restart the exercise. Try checking Hill Pass first and compare what you learned.
 
 The scenario has fixed answers, so alternative call orders can be compared fairly. Calling a volunteer reveals an authored message. It never places a real call.

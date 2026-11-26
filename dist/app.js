@@ -93,9 +93,14 @@
       const resolved=Object.values(access).filter(v=>v!=="uncertain").length;
       return '<div class="priority"><span class="countlabel">'+icon("flag")+' SHIFT COMPLETE</span><h3>'+resolved+' of 8 assessed</h3><p>'+ (8-resolved)+' villages still have uncertain access. Random call order averages 6.75 of 8 assessed in this same exercise.</p></div>'+budget+'<button class="primary full" data-view="log">'+icon("log")+' Review field log</button><button class="textbtn" id="restart">Restart exercise</button>';
     }
-    const top=item.id===ranked[0].id,n=item.open.length,m=item.closed.length;
-    const explain=n===0&&m===0?'This crossing can help verify a longer route. Either answer still leaves other crossings to check.':'An open report confirms a route for '+n+' '+(n===1?"village":"villages")+'. '+(m?'A closure identifies '+m+' as isolated.':'If closed, other crossings still need checking.');
-    return '<div class="priority"><span class="countlabel">'+icon("flag")+(top?" RECOMMENDED CALL":" SELECTED CROSSING")+'</span><h3>'+edge(item.id).name+'</h3><p>'+explain+'</p></div><button class="primary full" id="placeCall">'+icon("phone")+' Call field volunteer</button>'+budget+'<div class="selectrow"><select id="crossing" aria-label="Choose a crossing to verify">'+ranked.map(r=>'<option value="'+r.id+'" '+(item.id===r.id?"selected":"")+'>'+edge(r.id).name+(r.id===ranked[0].id?" · recommended":"")+'</option>').join("")+'</select></div>';
+    const leaders=R.topChoices(ranked),top=leaders.some(r=>r.id===item.id),tied=leaders.length>1;
+    const names=ids=>ids.map(id=>node(id).name).join(", ");
+    const open=item.open.length?"An open report confirms access to "+names(item.open)+".":"An open report alone confirms no additional village route.";
+    const closed=item.closed.length?"A closure rules out the remaining mapped access to "+names(item.closed)+".":"A closure alone leaves the village assessments unchanged.";
+    const peers=leaders.filter(r=>r.id!==item.id).map(r=>edge(r.id).name);
+    const explain=open+" "+closed+(top&&tied?" This call scores equally with "+peers.join(", ")+".":"");
+    const tag=top?(tied?" EQUALLY RANKED CALL":" RECOMMENDED CALL"):" SELECTED CROSSING";
+    return '<div class="priority"><span class="countlabel">'+icon("flag")+tag+'</span><h3>'+edge(item.id).name+'</h3><p>'+explain+'</p></div><button class="primary full" id="placeCall">'+icon("phone")+' Call field volunteer</button>'+budget+'<div class="selectrow"><select id="crossing" aria-label="Choose a crossing to verify">'+ranked.map(r=>'<option value="'+r.id+'" '+(item.id===r.id?"selected":"")+'>'+edge(r.id).name+(leaders.some(l=>l.id===r.id)?(tied?" · tied first":" · recommended"):"")+'</option>').join("")+'</select></div>';
   }
   function render(){
     const data=R.states(calls),access=R.access(data),rank=R.rank(data);
