@@ -6,9 +6,15 @@ An offline-capable flood-response planning prototype with a local team workspace
 
 Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork are bundled locally. For a stable browser storage origin, run `python3 -m http.server 8000 --directory dist` in the project directory and open `http://localhost:8000`. The distributed single-file HTML release runs by double-clicking it. No API keys, sign-in or build step are needed.
 
+## Open the preloaded Sonai area
+
+On a fresh visit, **Team maps** opens the Sonai, Cachar road network. Choose a planning depot and three destinations from the village and hamlet access points. Select **Open field desk** to save a separate workspace with road geometry in place. Returning users can select **Open Sonai area** from an existing workspace.
+
+The extract contains eight named locations, 75 road junctions and access points, and 92 reporting sections. Routes and classifications use only the selected corridors. Faint reference roads sit outside the planning graph. Select a road on the map or from the menu to record a report about that whole section. Every section starts unverified. The OSM origin, licence and preparation details are in [AREA-DATA.md](AREA-DATA.md).
+
 ## Use your own map
 
-Choose **Use your own map**, then **Create map**. Upload a local PNG, JPEG or WebP, or start with a blank sketch. Add the depot first, then villages and junctions. Connect the places with the relevant roads. Each connection starts unverified. An uploaded image is a backdrop and the coordinator supplies the road connections.
+Choose **Team maps**, then **Create map**. Upload a local PNG, JPEG or WebP, or start with a blank sketch. Add the depot first, then villages and junctions. Connect the places with the relevant roads. Each connection starts unverified. An uploaded image is a backdrop and the coordinator supplies the road connections.
 
 Record who observed each road, when it was observed and whether trucks could pass. The most recent observation for each road controls the analysis. A village with no mapped connection has its own label. The team desk has no three-call limit. Reports stay in browser storage. Export the workspace to hand over a snapshot, and import it as a separate copy on another device. Exports include the backdrop and report contents. Simultaneous devices do not synchronise.
 
@@ -18,7 +24,7 @@ Select **Team maps → Saved maps → Delete map** to remove one workspace, incl
 
 ## One-minute walkthrough
 
-1. Start on Operations overview. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
+1. Select **Overview** under **Training exercise**. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
 2. Call the field volunteer at Market Bridge. The exercise report confirms a truck crossed it. Ujanpara, Kamaltola and Dhankandi become reachable.
 3. Check Canal Road. It is closed. Rupnagar remains uncertain because an unverified detour exists.
 4. Old Ford and Hill Pass now tie. Both are needed for the Rupnagar detour. Choosing Old Ford reveals its closure, which eliminates the detour. The desk now classifies all eight villages. Open Field log to inspect the evidence in order.

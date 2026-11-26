@@ -47,3 +47,9 @@ The training renderer formerly drew three overlapping copies of the terrain. It 
 A user questioned the last call after Market Bridge and Canal Road. Simulating both outcomes for Old Ford and Hill Pass gives identical scores. Each closure rules out the Rupnagar detour. Each open result leaves its other crossing unknown. Charpara's embankment is already closed. The queue now identifies tied recommendations and names the villages affected by each possible answer. A regression test covers both choices.
 
 Browser checks replayed the first two calls and verified both options display “tied first”. A separate test workspace held two disposable custom maps. Cancelling a deletion preserved the selection. Confirming deletion removed the named map after a reload and preserved the other map. All 15 automated tests passed; the synthetic benchmark results were unchanged.
+
+## Offline real-area setup
+
+The build retrieved an OpenStreetMap extract for southern Cachar and selected connected corridors around Sonai. The reproducible area builder preserves junction topology, road curvature, mapped bridge boundaries and OSM source IDs. Teams choose a depot and three village or hamlet access points before creating a new workspace. Fields for observations begin empty. See AREA-DATA.md for attribution, selection criteria and omitted routing constraints.
+
+Four new automated tests check connectivity and source provenance, all supported depot/destination combinations, invalid selections and independent workspaces, snapshot roundtrips, and picking roads along their bends. All 19 tests passed. The unchanged synthetic benchmark remains specific to the training graph. Browser testing used the single-file release, changed the depot to Binnakandi, selected three destinations, observed all three as unverified, recorded a test closure, reloaded the document and recovered the report history. The real-area planning model has not been field validated.

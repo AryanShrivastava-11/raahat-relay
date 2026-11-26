@@ -4,7 +4,7 @@
   const $=s=>host.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const uid=()=> "r"+Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
   const labels={reachable:"Reported route",uncertain:"Needs verification",isolated:"Mapped routes blocked",unmapped:"No route mapped"};
-  let current=null,w=null,focusRoad=null,addMode=false,point=null,storageIssue="",tab="network";
+  let current=null,w=null,focusRoad=null,addMode=false,point=null,storageIssue="",tab="network",areaSetup=false;
   const names=new Map();let lastStored=null;
   function localStorageSnapshot(){try{return localStorage.getItem(prefix+current)}catch{return null}}
   try{
@@ -16,14 +16,14 @@
   }catch{storageIssue="Local storage is unavailable. Export your work before closing this tab."}
   function open(id){
     const next=TeamModel.validate(JSON.parse(localStorage.getItem(prefix+id)));
-    w=next;current=id;lastStored=JSON.stringify(next);focusRoad=null;point=null;addMode=false;tab="network";localStorage.setItem(keyId,id);
+    areaSetup=false;w=next;current=id;lastStored=JSON.stringify(next);focusRoad=null;point=null;addMode=false;tab="network";localStorage.setItem(keyId,id);
   }
   function persist(){
     try{const encoded=JSON.stringify(w);localStorage.setItem(prefix+current,encoded);lastStored=encoded;localStorage.setItem(keyId,current);storageIssue=""}
     catch{storageIssue="This map is only in memory. Export a copy before closing or switching maps."}
     names.set(current,w.name);
   }
-  function create(next){TeamModel.validate(next);current=uid();lastStored=null;w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
+  function create(next){TeamModel.validate(next);areaSetup=false;current=uid();lastStored=null;w=next;point=null;focusRoad=null;addMode=false;tab="network";persist();render()}
   function mutate(fn){
     const stored=localStorageSnapshot();
     if(stored!==lastStored)throw Error("Another tab updated this map. Reopen it from Saved maps before editing.");
@@ -122,6 +122,25 @@
   function draw(model){
     const c=$("#teamCanvas");if(!c)return;
     const d=Math.min(devicePixelRatio||1,2),box=c.getBoundingClientRect();if(!box.width)return;
+    if(w.baseArea===CacharArea.id){
+      const hits=AreaDesk.paint(c,w,model.states,focusRoad);
+      c.onclick=e=>{
+        const b=c.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
+        if(addMode){place(x/b.width,y/b.height);return}
+        const picked=AreaDesk.pickSection(hits,x,y,b.width,b.height);
+        if(picked){focusRoad=picked;render()}
+      };
+      c.onkeydown=e=>{if(addMode&&e.key==="Enter"){e.preventDefault();place(point.x,point.y)}};
+      if(addMode){
+        const g=c.getContext("2d");g.strokeStyle="#ff9168";g.lineWidth=2;g.strokeRect(point.x*c.width/d-6,point.y*c.height/d-6,12,12);
+        c.onkeydown=e=>{
+          const step={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
+          if(step){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+step[0])),y:Math.max(0,Math.min(1,point.y+step[1]))};draw(model)}
+          if(e.key==="Enter"){e.preventDefault();place(point.x,point.y)}
+        };
+      }
+      return;
+    }
     c.width=Math.round(box.width*d);c.height=Math.round(box.height*d);const g=c.getContext("2d");g.scale(d,d);
     const pts=new Map(w.nodes.map(n=>[n.id,[n.x*box.width,n.y*box.height]]));
     for(const e of w.edges){
@@ -153,12 +172,13 @@
   function render(){
     observer?.disconnect();
     const pick=names.size?field("Saved maps",'<select id="saved"><option value="">Choose a map</option>'+[...names].map(([id,n])=>'<option value="'+esc(id)+'" '+(id===current?"selected":"")+'>'+esc(n)+'</option>').join("")+'</select>'):"";
-    host.innerHTML='<div class="team-toolbar">'+pick+btn("newMap","Create map",!w)+btn("importTeam","Import workspace")+(w?btn("exportTeam","Export workspace")+btn("deleteTeam","Delete map"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
+    host.innerHTML='<div class="team-toolbar">'+pick+(w?btn("preloadArea",areaSetup?"Back to workspace":"Open Sonai area"):"")+btn("newMap","Create map")+btn("importTeam","Import workspace")+(w&&!areaSetup?btn("exportTeam","Export workspace")+btn("deleteTeam","Delete map"):"")+'<input hidden id="readTeam" type="file" accept=".json,application/json"></div><p id="teamError" class="team-error" role="status">'+esc(storageIssue)+'</p><div id="teamContent"></div>';
+    if($("#preloadArea"))$("#preloadArea").onclick=()=>{areaSetup=!areaSetup;render()};
     $("#newMap").onclick=newMap;$("#importTeam").onclick=()=>$("#readTeam").click();
     $("#readTeam").onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>3*1024*1024)throw Error("Choose a workspace export under 3 MB.");create(JSON.parse(await file.text()))}catch(err){alertBox(err.message)}};
     if($("#saved"))$("#saved").onchange=e=>{if(!e.target.value){render();return}try{open(e.target.value);render()}catch{alertBox("Unable to read this saved map.")}};
-    if(!w){$("#teamContent").innerHTML='<div class="card team-intro"><div class="eyebrow">LOCAL COORDINATION</div><h2>Start with the roads your team knows.</h2><p>Upload a map image or sketch from memory. Mark a depot and villages, connect them by road, then record reports as volunteers check in.</p><p class="hint">This workspace stays in your browser. Export a snapshot to hand it to another coordinator.</p></div>';return}
-    $("#exportTeam").onclick=download;$("#deleteTeam").onclick=askDelete;
+    if(w&&!areaSetup){$("#exportTeam").onclick=download;$("#deleteTeam").onclick=askDelete}
+    if(!w||areaSetup){observer=AreaDesk.setup($("#teamContent"),create);return}
     const model=TeamModel.summarize(w),best=model.rank[0],roadById=new Map(w.edges.map(e=>[e.id,e])),nodeById=new Map(w.nodes.map(n=>[n.id,n]));
     if(!roadById.has(focusRoad))focusRoad=best?.id||w.edges[0]?.id;
     const log=[...w.reports].reverse().map(r=>'<article class="logrow"><strong>'+esc(roadById.get(r.road).name)+' · '+esc(r.state)+'</strong><p>'+esc(r.source)+' · observed '+esc(new Date(r.at).toLocaleString())+'</p>'+esc(r.note)+'</article>').join("");
@@ -167,11 +187,15 @@
     if(tab==="reports"){$("#teamView").innerHTML='<section class="card">'+(log||'<div class="empty">No volunteer reports yet.</div>')+'</section>';return}
     const leaders=Relay.topChoices(model.rank);
     const tiedNote=leaders.length>1?'<p>One of '+leaders.length+' equally ranked checks.</p>':'';
-    const ranks=best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+tiedNote+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
+    const ranks=best?.sum===0?'<h3>Verify a road segment</h3><p>Several unknown segments can lie on one route. No single report currently settles a village. Select a road a volunteer can check.</p>':best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+tiedNote+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
     const options=w.edges.map(e=>'<option value="'+e.id+'" '+(e.id===focusRoad?"selected":"")+'>'+esc(e.name)+' · '+model.states[e.id]+'</option>').join("");
     const rows=w.nodes.filter(n=>n.type==="village").map(n=>'<tr><td>'+esc(n.name)+'</td><td>'+labels[model.access[n.id]]+'</td></tr>').join("");
     $("#teamView").innerHTML='<div class="operations"><div class="card"><div class="tablehead"><h2>Local network</h2><div class="head-actions">'+btn("addPlace",addMode?"Cancel placement":"Add place")+btn("addRoad","Connect places")+'</div></div><div class="team-map"><div id="imagePlane"><canvas tabindex="0" id="teamCanvas" aria-label="Local network. During placement use arrow keys and Enter."></canvas></div></div><p class="team-caption">'+(addMode?'Tap the map to place '+(!w.nodes.length?'the depot':'a village or junction')+'. Keyboard: arrows move, Enter places.':"Lines represent connections entered by your team. Add each road that could carry a truck.")+'</p></div><section class="card team-side"><div class="eyebrow">NEXT VERIFICATION</div>'+ranks+(w.edges.length?field("Road to update",'<select id="fieldRoad">'+options+'</select>')+'<p class="hint" id="roadDetail"></p>'+btn("addReport","Record field report",true):"")+'</section></div><section class="card tablecard"><div class="tablehead"><h2>Village access</h2></div>'+(rows?'<table><thead><tr><th>Village</th><th>From the depot</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Add a village to see its truck access.</div>')+'</section>';
     const plane=$("#imagePlane");plane.style.aspectRatio=w.ratio;plane.style.maxWidth='min(100%, '+Math.round(480*w.ratio)+'px)';
+    if(w.baseArea===CacharArea.id){
+      $(".team-caption").insertAdjacentHTML("beforeend",'<br><small>Sonai · selected corridors · '+AreaDesk.credit+'</small>');
+      if(!addMode)$(".team-caption").firstChild.textContent="Tap a planning road to select it. Amber dashes are unverified. Faint background roads are shown for context.";
+    }
     if(w.image)plane.style.backgroundImage='url("'+w.image+'")';
     $("#addPlace").onclick=()=>{addMode=!addMode;point=addMode?{x:.5,y:.5}:null;render();if(addMode)$("#teamCanvas").focus()};
     $("#addRoad").disabled=w.nodes.length<2;$("#addRoad").onclick=road;
