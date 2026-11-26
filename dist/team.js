@@ -69,7 +69,7 @@
     const target=current;
     const d=document.querySelector("#dialog"),body=document.querySelector("#dialogBody");
     document.querySelector("#dialogKicker").textContent="TEAM WORKSPACE";
-    body.innerHTML='<h2>Delete this map?</h2><p>This removes <strong>'+esc(w.name)+'</strong>, its roads and its '+w.reports.length+' field reports from this browser. You can keep a copy using Export workspace.</p><p role="alert" class="team-error"></p><div class="actions">'+btn("keepMap","Cancel")+btn("confirmDelete","Delete map",true)+'</div>';
+    body.innerHTML='<h2>Delete this map?</h2><p>This removes <strong>'+esc(w.name)+'</strong>, its roads and its '+w.reports.length+' field reports and '+(w.airRequests?.length||0)+' air requests from this browser. You can keep a copy using Export workspace.</p><p role="alert" class="team-error"></p><div class="actions">'+btn("keepMap","Cancel")+btn("confirmDelete","Delete map",true)+'</div>';
     d.setAttribute("aria-label","Delete this map?");d.showModal();
     body.querySelector("#keepMap").focus();
     body.querySelector("#keepMap").onclick=()=>d.close();
@@ -115,16 +115,18 @@
       const img=await imageData(f.querySelector("#photo").files[0]);create({version:1,name:val(f,"mapName"),...img,nodes:[],edges:[],reports:[]});
     });
   }
-  function place(x,y,existing){
+  function place(x,y,existing,onVillage){
     const first=!w.nodes.length;
     const fields=field("Place name",input("placeName"))+(first||existing?.type==="depot"?'<p>This is the relief depot. All route checks start here.</p>':field("Place type",'<select id="kind"><option value="village">Village</option><option value="junction">Junction</option></select>'));
-    panelForm(existing?"Edit place":"Add a place",fields,f=>{
+    const airAction=existing?.type==="village"&&onVillage?btn("airFromPlace","Request air support"):"";
+    panelForm(existing?"Edit place":"Add a place",fields+airAction,f=>{
       mutate(next=>{
         const n={id:existing?.id||uid(),x,y,name:val(f,"placeName"),type:first||existing?.type==="depot"?"depot":val(f,"kind")};
         if(existing)next.nodes[next.nodes.findIndex(v=>v.id===existing.id)]=n;else next.nodes.push(n);
         addMode=false;point=null;
       });
     });
+    if(airAction)document.querySelector("#airFromPlace").onclick=()=>{document.querySelector("#dialog").close();onVillage(existing.id)};
     if(existing){document.querySelector("#placeName").value=existing.name;if(document.querySelector("#kind"))document.querySelector("#kind").value=existing.type}
   }
   function road(){
@@ -142,7 +144,7 @@
     const now=new Date();document.querySelector("#observed").value=new Date(+now-now.getTimezoneOffset()*60000).toISOString().slice(0,16);
     if(roadId)document.querySelector("#which").value=roadId;
   }
-  function draw(model){
+  function draw(model,onVillage){
     const c=$("#teamCanvas");if(!c)return;
     const d=Math.min(devicePixelRatio||1,2),box=c.getBoundingClientRect();if(!box.width)return;
     if(w.baseArea){
@@ -150,6 +152,8 @@
       c.onclick=e=>{
         const b=c.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;
         if(addMode){place(x/b.width,y/b.height);return}
+        const village=w.nodes.find(n=>n.type==="village"&&Math.hypot(n.x*b.width-x,n.y*b.height-y)<=8);
+        if(village){onVillage(village.id);return}
         const picked=AreaDesk.pickSection(hits,x,y,b.width,b.height);
         if(picked){focusRoad=picked;render()}
       };
@@ -158,7 +162,7 @@
         const g=c.getContext("2d");g.strokeStyle="#ff9168";g.lineWidth=2;g.strokeRect(point.x*c.width/d-6,point.y*c.height/d-6,12,12);
         c.onkeydown=e=>{
           const step={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
-          if(step){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+step[0])),y:Math.max(0,Math.min(1,point.y+step[1]))};draw(model)}
+          if(step){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+step[0])),y:Math.max(0,Math.min(1,point.y+step[1]))};draw(model,onVillage)}
           if(e.key==="Enter"){e.preventDefault();place(point.x,point.y)}
         };
       }
@@ -182,12 +186,12 @@
       const b=c.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;
       if(addMode){place(x,y);return}
       const n=w.nodes.find(n=>Math.hypot((n.x-x)*b.width,(n.y-y)*b.height)<12);
-      if(n)place(n.x,n.y,n);
+      if(n)place(n.x,n.y,n,onVillage);
     };
     c.onkeydown=e=>{
       if(!addMode)return;
       const dir={ArrowLeft:[-.02,0],ArrowRight:[.02,0],ArrowUp:[0,-.02],ArrowDown:[0,.02]}[e.key];
-      if(dir){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+dir[0])),y:Math.max(0,Math.min(1,point.y+dir[1]))};draw(model)}
+      if(dir){e.preventDefault();point={x:Math.max(0,Math.min(1,point.x+dir[0])),y:Math.max(0,Math.min(1,point.y+dir[1]))};draw(model,onVillage)}
       if(e.key==="Enter"){e.preventDefault();place(point.x,point.y)}
     };
   }
@@ -206,28 +210,46 @@
     if(!w||areaSetup){observer=WorldPicker.setup($("#teamContent"),create);return}
     const model=TeamModel.summarize(w),best=model.rank[0],roadById=new Map(w.edges.map(e=>[e.id,e])),nodeById=new Map(w.nodes.map(n=>[n.id,n]));
     if(!roadById.has(focusRoad))focusRoad=best?.id||w.edges[0]?.id;
+    function showAir(){tab="air";render()}
+    const airDesk=AirDesk.setup({w,model,mutate,panelForm,field,esc,uid,showAir});
     const log=[...w.reports].reverse().map(r=>'<article class="logrow"><strong>'+esc(roadById.get(r.road).name)+' · '+esc(r.state)+'</strong><p>'+esc(r.source)+' · observed '+esc(new Date(r.at).toLocaleString())+'</p>'+esc(r.note)+'</article>').join("");
-    $("#teamContent").innerHTML='<div class="team-title"><h2>'+esc(w.name)+'</h2><span class="hint">'+w.nodes.length+' places · '+w.edges.length+' roads</span></div><div class="team-tabs">'+btn("network","Network")+btn("reports","Report history ("+w.reports.length+")")+'</div><div id="teamView"></div>';
-    $("#network").onclick=()=>{tab="network";render()};$("#reports").onclick=()=>{tab="reports";render()};$(tab==="network"?"#network":"#reports").setAttribute("aria-pressed","true");
+    $("#teamContent").innerHTML='<div class="team-title"><h2>'+esc(w.name)+'</h2><span class="hint">'+w.nodes.length+' places · '+w.edges.length+' roads</span></div><div class="team-tabs">'+btn("network","Network")+btn("air","Air support ("+(w.airRequests?.length||0)+")")+btn("reports","Report history ("+w.reports.length+")")+'</div><div id="teamView"></div>';
+    $("#network").onclick=()=>{tab="network";render()};$("#reports").onclick=()=>{tab="reports";render()};$("#air").onclick=showAir;$("#"+tab).setAttribute("aria-pressed","true");
+    if(tab==="air"){airDesk.render($("#teamView"));return}
     if(tab==="reports"){$("#teamView").innerHTML='<section class="card">'+(log||'<div class="empty">No volunteer reports yet.</div>')+'</section>';return}
     const leaders=Relay.topChoices(model.rank);
     const tiedNote=leaders.length>1?'<p>One of '+leaders.length+' equally ranked checks.</p>':'';
     const ranks=best?.sum===0?'<h3>Verify a road segment</h3><p>Several unknown segments can lie on one route. No single report currently settles a village. Select a road a volunteer can check.</p>':best?'<h3>'+esc(roadById.get(best.id).name)+'</h3><p>If open, it confirms access for '+best.open.length+' villages. If closed, it resolves '+best.closed.length+' as blocked.</p>'+tiedNote+btn('verifyBest','Verify this road',true):'<p>'+(!w.edges.length?"Connect places to start checking access.":"Every road has a report. Update a road when new observations come in.")+'</p>';
     const options=w.edges.map(e=>'<option value="'+e.id+'" '+(e.id===focusRoad?"selected":"")+'>'+esc(e.name)+' · '+model.states[e.id]+'</option>').join("");
-    const rows=w.nodes.filter(n=>n.type==="village").map(n=>'<tr><td>'+esc(n.name)+'</td><td>'+labels[model.access[n.id]]+'</td></tr>').join("");
-    $("#teamView").innerHTML='<div class="operations"><div class="card"><div class="tablehead"><h2>Local network</h2><div class="head-actions">'+btn("addPlace",addMode?"Cancel placement":"Add place")+btn("addRoad","Connect places")+'</div></div><div class="team-map"><div id="imagePlane"><canvas tabindex="0" id="teamCanvas" aria-label="Local network. During placement use arrow keys and Enter."></canvas></div></div><p class="team-caption">'+(addMode?'Tap the map to place '+(!w.nodes.length?'the depot':'a village or junction')+'. Keyboard: arrows move, Enter places.':"Lines represent connections entered by your team. Add each road that could carry a truck.")+'</p></div><section class="card team-side"><div class="eyebrow">NEXT VERIFICATION</div>'+ranks+(w.edges.length?field("Road to update",'<select id="fieldRoad">'+options+'</select>')+'<p class="hint" id="roadDetail"></p>'+btn("addReport","Record field report",true):"")+'</section></div><section class="card tablecard"><div class="tablehead"><h2>Village access</h2></div>'+(rows?'<table><thead><tr><th>Village</th><th>From the depot</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Add a village to see its truck access.</div>')+'</section>';
+    const rows=w.nodes.filter(n=>n.type==="village").map(n=>'<tr><td>'+esc(n.name)+'</td><td>'+labels[model.access[n.id]]+ '</td><td><button class="secondary air-row-action" data-air-village="'+n.id+'" type="button">Request air support</button></td></tr>').join("");
+    $("#teamView").innerHTML='<div class="operations"><div class="card"><div class="tablehead"><h2>Local network</h2><div class="head-actions">'+btn("addPlace",addMode?"Cancel placement":"Add place")+btn("addRoad","Connect places")+'</div></div><div class="team-map"><div id="imagePlane"><canvas tabindex="0" id="teamCanvas" aria-label="Local network. During placement use arrow keys and Enter."></canvas></div></div><p class="team-caption">'+(addMode?'Tap the map to place '+(!w.nodes.length?'the depot':'a village or junction')+'. Keyboard: arrows move, Enter places.':"Lines represent connections entered by your team. Add each road that could carry a truck.")+'</p></div><section class="card team-side"><div class="eyebrow">NEXT VERIFICATION</div>'+ranks+(w.edges.length?field("Road to update",'<select id="fieldRoad">'+options+'</select>')+'<p class="hint" id="roadDetail"></p>'+btn("addReport","Record field report",true):"")+'</section></div><section class="card tablecard"><div class="tablehead"><h2>Village access</h2></div>'+(rows?'<table><thead><tr><th>Village</th><th>From the depot</th><th>Supplies</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="empty">Add a village to see its truck access.</div>')+'</section>';
+    if(airDesk.flagged.length){
+      const count=airDesk.flagged.length;
+      $("#teamView").insertAdjacentHTML("afterbegin",'<div class="air-alert air-network-alert" role="status"><div><strong>Road access changed</strong><p>'+count+' open air '+(count===1?'request needs':'requests need')+' review.</p></div>'+btn("reviewAir","Review air requests")+'</div>');
+      $("#reviewAir").onclick=showAir;
+    }
+    host.querySelectorAll("[data-air-village]").forEach(b=>b.onclick=()=>airDesk.compose(b.dataset.airVillage));
     const plane=$("#imagePlane");plane.style.aspectRatio=w.ratio;plane.style.maxWidth='min(100%, '+Math.round(480*w.ratio)+'px)';
     if(w.baseArea){
       $(".team-caption").insertAdjacentHTML("beforeend",'<br><small>'+(w.baseArea==="osm-selection-v1"?"Selected area":"Southern Cachar")+' · selected corridors · '+AreaDesk.credit+'</small>');
-      if(!addMode)$(".team-caption").firstChild.textContent="Tap a planning road to select it. Amber dashes are unverified. Faint background roads are shown for context.";
+      if(!addMode)$(".team-caption").firstChild.textContent="Tap a village to prepare an air request, or tap a road to record its status. Amber dashes are unverified. Faint background roads are shown for context.";
     }
     if(w.image)plane.style.backgroundImage='url("'+w.image+'")';
     $("#addPlace").onclick=()=>{addMode=!addMode;point=addMode?{x:.5,y:.5}:null;render();if(addMode)$("#teamCanvas").focus()};
     $("#addRoad").disabled=w.nodes.length<2;$("#addRoad").onclick=road;
     function detail(){const e=roadById.get(focusRoad),last=model.latest.get(focusRoad);$("#roadDetail").textContent=nodeById.get(e.a).name+" ↔ "+nodeById.get(e.b).name+(last?" · "+last.source+" · "+new Date(last.at).toLocaleString():" · Awaiting report")}
     if($("#verifyBest"))$("#verifyBest").onclick=()=>report(best.id);
-    if($("#fieldRoad")){detail();$("#fieldRoad").onchange=e=>{focusRoad=e.target.value;detail();draw(model)};$("#addReport").onclick=()=>report(focusRoad)}
-    observer=new ResizeObserver(()=>draw(model));observer.observe(plane);draw(model);
+    const onVillage=airDesk.compose;
+    if($("#fieldRoad")){detail();$("#fieldRoad").onchange=e=>{focusRoad=e.target.value;detail();draw(model,onVillage)};$("#addReport").onclick=()=>report(focusRoad)}
+    observer=new ResizeObserver(()=>draw(model,onVillage));observer.observe(plane);draw(model,onVillage);
   }
-  window.TeamDesk={render,detach,showExample,openDemo};
+  function openAirExample(){
+    const id="air-handover-demo";
+    if(current===id&&w){areaSetup=false;tab="air";render();return}
+    let saved=false;try{saved=localStorage.getItem(prefix+id)!==null}catch{}
+    if(saved){try{open(id)}catch{alertBox("Unable to read the saved air-support example.");return}}
+    else create(AirDesk.example(uid()),id);
+    tab="air";render();
+  }
+  window.TeamDesk={render,detach,showExample,openDemo,openAirExample};
 })();

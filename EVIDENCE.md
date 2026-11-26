@@ -69,3 +69,12 @@ The first-visit Team maps screen now opens a world map with place search and coo
 Browser testing on a clean origin exercised the standalone release over local HTTP. A name search for Jaipur, Rajasthan produced a working three-section field map. Coordinate entry in Porto produced a two-section map. Reloading recovered its saved name and its named destination, Bolhão access. In the same browser, a test closure in Sonai survived switching to the Jaipur workspace, reopening Sonai through the guide, and reloading. The saved list still contained a single Sonai example. During testing, saving immediately after editing a stop label exposed a stale preview name. The save action now reads the current form values and the Porto test verified the fix.
 
 Additional automated tests exercise geographic bounds, coordinate entry without a geocoder, source road restrictions, disconnected stops, alternate routes, snaps inside a shared road segment, import roundtrips and older saved example recognition. No relief-team field trial has been conducted.
+
+
+## Air requests and road changes
+
+The field desk now supports local cargo requests from village rows and mapped destinations. Requests capture the cargo, quantity, total weight, deadline, receiver and a snapshot of road access. The current village classification is compared with the last reviewed classification. An open request stays available for the coordinator to retain or close. Receipts track quantities independently of the transport decision.
+
+In a browser on an isolated local origin, the offline Riverside exercise began with a request for 40 cartons. A receipt of 25 left 15 outstanding. Reporting the East bypass open established an alternate truck route. The network showed a review alert, and the request kept its original bridge-closure evidence. Keeping the request open and reloading preserved both the decision and the receipt. Closing it later retained the outstanding balance. A second request for blankets was created from the village row. The printable HTML brief downloaded successfully and its contents included the original road report, updated access, receiving team and partial balance.
+
+Six new tests exercise backward compatibility, relevant evidence, alternative routes and stale reports, review decisions, partial and full receipt, closure, import validation and JSON roundtrips. All 33 tests passed. The Riverside exercise uses fictional field reports. Live dispatch and field effectiveness have not been tested.

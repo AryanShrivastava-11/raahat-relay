@@ -16,6 +16,14 @@ Discovering new roads requires internet access. Once saved, the field workspace 
 
 For the bundled offline example, open **Team maps → How it works → Open Sonai demo**. Opening it again uses the saved workspace, including existing field reports. **Explore Cachar** opens the earlier regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
 
+## Coordinate an air-support request
+
+In a saved field desk, open **Network → Village access → Request air support** beside the destination. Enter the supplies, quantity, unit, total weight, deadline and receiving team. The request retains the village’s road access at creation and a relevant field observation when one is available. **Air support** lists requests by open status, need for review and deadline.
+
+When road access changes, the desk flags the outstanding request. A coordinator can keep it open or close it with a reason. **Record delivery** captures the quantity received, the time and who confirmed it. Closing a request preserves any undelivered balance. **Export brief** downloads a printable HTML handover with the latest balance. Open the file in a browser to print or save it as a PDF. A workspace JSON export includes the full request and receipt history. The coordinator shares the brief with the relief control room and the aviation operator handles feasibility and approval.
+
+**Try the offline exercise:** In **Team maps → How it works**, select **Try air-support example**. Riverside shelter has requested 40 cartons. Record delivery of 25, then go to **Network → Record field report**, select **East bypass**, and report it open. Shelter lane is already reported open, so this establishes an alternate truck route. Open **Review air requests** to see the road evidence and the 15 cartons still outstanding. Reopening the example restores its saved state.
+
 ## Use your own map
 
 Choose **Team maps**, then **Create map**. Upload a local PNG, JPEG or WebP, or start with a blank sketch. Add the depot first, then villages and junctions. Connect the places with the relevant roads. Each connection starts unverified. An uploaded image is a backdrop and the coordinator supplies the road connections.

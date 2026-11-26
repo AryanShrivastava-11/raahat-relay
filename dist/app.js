@@ -47,8 +47,9 @@
   $("#brief").onclick=brief;
   $("#guideSide").onclick=()=>{
     if(view!=="team"){brief();return}
-    modal("TEAM MAP GUIDE",'<h2>Working with your map</h2><ol><li>Search for a place or enter coordinates, zoom in, then choose the area to download.</li><li>Tap a depot and destinations on the highlighted roads. Open the field desk to save them.</li><li>Record field observations and export the workspace for your next shift.</li></ol><h3>Offline example</h3><p>Explore the southern Cachar extract or reopen the prepared Sonai workspace.</p><div class="actions"><button class="secondary" id="openExample">Explore Cachar</button><button class="primary" id="openSonaiGuide">Open Sonai demo</button></div>');
+    modal("TEAM MAP GUIDE",'<h2>Working with your map</h2><ol><li>Search for a place or enter coordinates, zoom in, then choose the area to download.</li><li>Tap a depot and destinations on the highlighted roads. Open the field desk to save them.</li><li>Record field observations and export the workspace for your next shift.</li></ol><h3>Offline examples</h3><p>Explore Cachar, reopen Sonai, or try a blocked-road supply request at Riverside shelter.</p><div class="actions"><button class="secondary" id="openExample">Explore Cachar</button><button class="primary" id="openSonaiGuide">Open Sonai demo</button><button class="secondary" id="airExample">Try air-support example</button></div>');
     $("#openExample").onclick=()=>{$("#dialog").close();TeamDesk.showExample()};
+    $("#airExample").onclick=()=>{$("#dialog").close();TeamDesk.openAirExample()};
     $("#openSonaiGuide").onclick=()=>{$("#dialog").close();TeamDesk.openDemo()};
   };
   $("#mobileMenu").onclick=()=>{$("#mobileMenu").setAttribute("aria-expanded",document.body.classList.toggle("menu-open"))};

@@ -38,6 +38,7 @@
     }
     const roads=new Set(w.edges.map(e=>e.id));
     for(const r of w.reports)check(roads.has(r.road)&&statuses.includes(r.state)&&name(r.source,80)&&typeof r.note==="string"&&r.note.length<=400&&typeof r.at==="string"&&Number.isFinite(Date.parse(r.at)),"Invalid road report.");
+    (root.AirSupport||require("./air-support")).validate(w);
     return w;
   }
   function summarize(w){
