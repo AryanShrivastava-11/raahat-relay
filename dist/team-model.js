@@ -34,10 +34,16 @@
     const places=new Set(ids);
     for(const e of w.edges){
       if(e.shape!==undefined)check(Array.isArray(e.shape)&&e.shape.length<=3000&&e.shape.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)),"Invalid road geometry.");
+      if(e.street!==undefined)check(name(e.street,80),"Invalid street name.");
       id(e.id);check(name(e.name,80)&&places.has(e.a)&&places.has(e.b)&&e.a!==e.b,"A road must join two different places on this map.");
     }
     const roads=new Set(w.edges.map(e=>e.id));
-    for(const r of w.reports)check(roads.has(r.road)&&statuses.includes(r.state)&&name(r.source,80)&&typeof r.note==="string"&&r.note.length<=400&&typeof r.at==="string"&&Number.isFinite(Date.parse(r.at)),"Invalid road report.");
+    const validReport=r=>r&&statuses.includes(r.state)&&name(r.source,80)&&typeof r.note==="string"&&r.note.length<=400&&typeof r.at==="string"&&Number.isFinite(Date.parse(r.at));
+    for(const r of w.reports)check(validReport(r)&&roads.has(r.road),"Invalid road report.");
+    if(w.archivedReports!==undefined){
+      check(Array.isArray(w.archivedReports)&&w.reports.length+w.archivedReports.length<=2000,"This map supports 2,000 reports including history.");
+      for(const r of w.archivedReports)check(validReport(r)&&name(r.roadName,80)&&name(r.road,64)&&["split","deleted"].includes(r.reason),"Invalid archived road report.");
+    }
     (root.AirSupport||require("./air-support")).validate(w);
     return w;
   }

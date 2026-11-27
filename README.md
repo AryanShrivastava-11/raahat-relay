@@ -12,11 +12,19 @@ A first visit opens **Team maps**. **Find my area** focuses the world map search
 
 In the saved **Network** view, the selected road determines the open and closed scenarios shown beside the map. Ringed villages and highlighted rows identify which destinations could change status. After saving a field report, the desk lists the villages whose access actually changed.
 
-The highlighted green corridors connect the chosen stops through eligible two-way roads inside the frame. Where a nearby alternate is available, the planner also saves it. All road conditions start unverified. In areas with incomplete coverage, few eligible roads or disconnected stops, try moving a stop or adjusting the frame. The field desk supports adding places and connections manually.
+The highlighted green corridors connect the chosen stops through eligible two-way roads inside the frame. The planner also looks for detours and nearby streets that reconnect two points on the selected routes. All road conditions start unverified. In areas with incomplete coverage, few eligible roads or disconnected stops, try moving a stop or adjusting the frame. The field desk supports adding places and connections manually.
 
 Discovering new roads requires internet access. Once saved, the field workspace includes geographic bounds, road geometry, reference roads, source way IDs and reports. It works offline in the downloaded release. The hosted site and localhost preview also display online street tiles while browsing. Opening the single HTML file directly uses a bundled world outline and the downloaded road overlay.
 
 For the bundled offline example, open **How it works → Can I explore a map offline? → Open Sonai demo**. Once you have a workspace, the **Saved maps** dropdown lets you reopen it, try the other example, or select **Choose a map area** to return to the world map. Reopening an example keeps its reports. **Explore Cachar** opens the regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
+
+## Edit roads and places
+
+A street can have several reporting sections because junctions, stops and bridge boundaries can change which routes a truck can use. Select a street by name and then the section by its two endpoints. A field report applies to the selected section. A tap on a highlighted section selects it directly.
+
+To add a missing connection on a saved map, choose **Trace road**. Tap its start on a reporting road or place, then optional bends and its end on another reporting road or place. Review the blue preview and save the name. New junctions are inserted where the endpoints land. Only those endpoints connect to the existing network. The coordinator supplies the geometry and confirms that the intersections join. Use **Connect places** when a straight line between two existing places describes the connection.
+
+**Add place** places a depot on an empty map, a tracked destination such as a school shelter, or a junction. Placing it on an existing reporting section connects it there. For an off-road place, add a connection separately. To remove a mistake, select the road and use **Delete section**. Reports for a split or removed section stay in **Report history** and in the workspace export. New sections start unverified.
 
 ## Coordinate an air-support request
 

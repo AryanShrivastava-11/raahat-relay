@@ -79,7 +79,7 @@
           const [w,s,e,n]=net.bounds,latLng=([x,y])=>[n-y*(n-s),w+x*(e-w)];
           const pts=new Map(preview.nodes.map(p=>[p.id,[p.x,p.y]]));
           for(const road of preview.edges)L.polyline([pts.get(road.a),...road.shape,pts.get(road.b)].map(latLng),{color:"#226347",weight:5,opacity:.92,interactive:false}).addTo(routeLayer);
-          q("#worldPreview").textContent=preview.edges.length+" reporting sections. All road conditions start unverified.";
+          q("#worldPreview").textContent=preview.edges.length+" reporting sections across "+new Set(preview.edges.map(e=>e.street)).size+" street names. All start unverified.";
         }catch(err){q("#worldPreview").textContent=err.message}
       }else q("#worldPreview").textContent=stops.length?"Add your first destination.":"Choose the depot first.";
       q("#centerStop").disabled=stops.length>=4;q("#saveWorld").disabled=!preview;

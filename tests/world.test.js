@@ -41,3 +41,16 @@ test("saved Sonai example recognition includes the legacy default but excludes c
   for(const n of w.nodes)if(n.type==="village"){n.type="junction";break}
   assert.equal(area.isDemo(w),false);assert.equal(area.isDemo({...w,baseArea:"osm-selection-v1"}),false);
 });
+
+test("connected cross streets between selected corridors survive alongside the first detour",()=>{
+  const rows=6,cols=3,elements=[];
+  const id=(r,c)=>r*cols+c+1;
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)elements.push(node(id(r,c),40.001+r*.001,-8.999+c*.0008));
+  for(let c=0;c<cols;c++)elements.push(way(101+c,Array.from({length:rows},(_,r)=>id(r,c)),{name:"Avenue "+c}));
+  for(let r=0;r<rows;r++)elements.push(way(201+r,[id(r,0),id(r,1),id(r,2)],{name:"Cross "+r}));
+  const grid=world.network({elements},bounds);
+  const stops=[[0,0],[0,2],[5,0],[5,2]].map(([r,c])=>world.snap(grid,[40.001+r*.001,-8.999+c*.0008]));
+  const w=world.workspace(grid,stops,"Grid");
+  for(let r=0;r<rows;r++)assert.ok(w.edges.some(e=>e.street==="Cross "+r));
+  assert.doesNotThrow(()=>model.validate(w));
+});

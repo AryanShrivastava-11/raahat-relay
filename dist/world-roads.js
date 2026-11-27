@@ -87,6 +87,53 @@
     return null;
   }
   function add(adj,e){for(const id of [e.a,e.b]){if(!adj.has(id))adj.set(id,[]);adj.get(id).push(e)}}
+  function sectionGraph(used,chosen){
+    const graph=new Map();
+    for(const edge of used)add(graph,edge);
+    const ends=new Set(chosen.keys());
+    for(const [id,edges] of graph){
+      if(edges.length!==2||edges[0].bridge!==edges[1].bridge||edges[0].name!==edges[1].name)ends.add(id);
+    }
+    return {graph,ends};
+  }
+  // Follow unused streets out of the route network until they rejoin it.
+  // Only shared source node IDs establish junctions, including on overpasses.
+  function includeCrossStreets(adj,used,chosen,maxLength){
+    const anchors=new Set([...used].flatMap(e=>[e.a,e.b]));
+    const candidates=[];
+    for(const start of anchors)for(const first of adj.get(start)){
+      if(used.has(first))continue;
+      let edge=first,at=start,length=0;
+      const path=[],visited=new Set([start]);
+      while(edge){
+        at=edge.a===at?edge.b:edge.a;
+        length+=edge.length;
+        if(length>maxLength||visited.has(at))break;
+        path.push(edge);visited.add(at);
+        if(anchors.has(at)){
+          candidates.push({path,length});
+          break;
+        }
+        const next=adj.get(at).filter(other=>other!==edge);
+        if(next.length===1){edge=next[0];continue}
+        const sameWay=next.filter(other=>other.way===edge.way);
+        const forward=sameWay.length?sameWay:next.filter(other=>edge.name&&other.name===edge.name);
+        edge=forward.length===1?forward[0]:null;
+      }
+    }
+    let added=0;
+    for(const {path} of candidates.sort((a,b)=>a.length-b.length)){
+      if(added===32)break;
+      const extra=path.filter(e=>!used.has(e));
+      if(!extra.length)continue;
+      for(const e of extra)used.add(e);
+      const {graph,ends}=sectionGraph(used,chosen);
+      let degree=0;
+      for(const id of ends)degree+=graph.get(id).length;
+      if(ends.size<=160&&degree<=480)added++;
+      else for(const e of extra)used.delete(e);
+    }
+  }
   function workspace(net,stops,title){
     if(stops.length<2||stops.length>4)throw Error("Choose a depot and one to three destinations.");
     const coords=new Map(net.points),adj=new Map(),splits=new Map(),chosen=new Map();
@@ -105,9 +152,11 @@
       for(let i=1;i<parts.length;i++)add(adj,{...e,a:parts[i-1],b:parts[i],length:net.metric(coords.get(parts[i-1]),coords.get(parts[i]))});
     }
     const [depot,...dest]=chosen.keys(),used=new Set();
+    let longest=0;
     for(const id of dest){
       const route=shortest(adj,depot,id);
       if(!route)throw Error(chosen.get(id).name+" has no connected two-way road to the depot in this selection. Move that stop or widen the area.");
+      longest=Math.max(longest,route.length);
       for(const e of route.path)used.add(e);
       // Try up to three separated sections for a mapped detour of modest length.
       for(const frac of [.5,.25,.75]){
@@ -116,9 +165,8 @@
         if(alt){for(const e of alt.path)used.add(e);break}
       }
     }
-    const graph=new Map();for(const e of used)add(graph,e);
-    const ends=new Set(chosen.keys());
-    for(const [id,edges] of graph)if(edges.length!==2||edges[0].bridge!==edges[1].bridge||edges[0].name!==edges[1].name)ends.add(id);
+    includeCrossStreets(adj,used,chosen,Math.min(1500,Math.max(250,longest)));
+    const {graph,ends}=sectionGraph(used,chosen);
     const nodes=[...ends].map((id,i)=>{
       const [x,y]=net.xy(coords.get(id));return {id:"p"+id,x,y,...(chosen.get(id)||{type:"junction",name:"Junction "+(i+1)})};
     });
@@ -133,7 +181,7 @@
       }while(e&&!seen.has(e));
       if(id===start)continue;
       const index=edges.length+1;
-      edges.push({id:"r"+index,a:"p"+start,b:"p"+id,name:(first.name|| (first.bridge?"Bridge":"Road")).slice(0,60)+" · "+index,shape,ways:[...ways]});
+      edges.push({id:"r"+index,a:"p"+start,b:"p"+id,name:(first.name||(first.bridge?"Unnamed bridge":"Unnamed road")).slice(0,60)+" · "+index,street:(first.name||(first.bridge?"Unnamed bridge":"Unnamed road")).slice(0,60),shape,ways:[...ways]});
     }
     const [w,s,e,n]=net.bounds;
     // Keep a bounded local backdrop for offline reports and exported copies.
