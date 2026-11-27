@@ -54,6 +54,11 @@
     for(const [id,status] of Object.entries(mapped))if(status==="isolated")access[id]="unmapped";
     return {states,latest,access,rank:graph.rank(states)};
   }
-  const api={validate,summarize};root.TeamModel=api;
+  function roadImpact(ranking,roadId){
+    const check=ranking.find(item=>item.id===roadId);
+    const affected=new Set(check?[...check.open,...check.closed]:[]);
+    return {check,affected};
+  }
+  const api={validate,summarize,roadImpact};root.TeamModel=api;
   if(typeof module!=="undefined"&&module.exports)module.exports=api;
 })(globalThis);

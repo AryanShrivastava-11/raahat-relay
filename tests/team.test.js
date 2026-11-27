@@ -1,5 +1,5 @@
 const test=require("node:test"), assert=require("node:assert/strict");
-const {validate,summarize}=require("../dist/team-model");
+const {validate,summarize,roadImpact}=require("../dist/team-model");
 const base=()=>({
   version:1,name:"Local network",image:null,ratio:1.5,
   nodes:[["store","depot"],["bank","village"],["hill","village"]].map(([id,type],i)=>({id,type,x:i/3,y:.5,name:id})),
@@ -27,4 +27,20 @@ test("reject invalid imports without altering the active map",()=>{
   for(const change of [w=>w.edges[0].b="absent",w=>w.nodes[1].id="store",w=>w.nodes[0].x=NaN,w=>w.nodes[1].type="depot",w=>w.image="https://example.com/map",w=>add(w,"bad","today")]){
     const w=base();change(w);assert.throws(()=>validate(w));
   }
+});
+
+test("road explanations and highlights follow the selected road and clear after verification",()=>{
+  const w=base();
+  w.edges.push({id:"pass",name:"Hill pass",a:"bank",b:"hill"});
+  const ranking=summarize(w).rank;
+  const bridge=roadImpact(ranking,"bridge");
+  assert.deepEqual(bridge.check.open,["bank"]);
+  assert.deepEqual(bridge.check.closed,["bank","hill"]);
+  assert.deepEqual([...bridge.affected],["bank","hill"]);
+  const pass=roadImpact(ranking,"pass");
+  assert.deepEqual(pass.check.open,[]);
+  assert.deepEqual(pass.check.closed,["hill"]);
+  assert.deepEqual([...pass.affected],["hill"]);
+  add(w,"closed","2026-11-26T10:00Z");
+  assert.deepEqual(roadImpact(summarize(w).rank,"bridge"),{check:undefined,affected:new Set()});
 });

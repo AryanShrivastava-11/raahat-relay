@@ -8,13 +8,15 @@ Open `dist/index.html` in a modern browser. JavaScript, styles and map artwork a
 
 ## Choose a service area
 
-A first visit opens **Team maps** with a world map. Search for a town or village, enter latitude and longitude, or pan and zoom. Frame a local area up to 25 km², then select **Choose map area** to download its OpenStreetMap roads. Tap a highlighted road for the depot, then one to three destinations. Name the stops and select **Open field desk** to save the workspace. Returning users can select **Choose map area** from their active workspace.
+A first visit opens **Team maps**. **Find my area** focuses the world map search. **Try the three-call exercise** starts a separate practice shift. Search for a town or village, enter latitude and longitude, or pan and zoom. Frame a local area up to 25 km², then select **Choose map area** to download its OpenStreetMap roads. Tap a highlighted road for the depot, then one to three destinations. Name the stops and select **Open field desk** to save the workspace. Returning users can select **Choose map area** from their active workspace.
+
+In the saved **Network** view, the selected road determines the open and closed scenarios shown beside the map. Ringed villages and highlighted rows identify which destinations could change status. After saving a field report, the desk lists the villages whose access actually changed.
 
 The highlighted green corridors connect the chosen stops through eligible two-way roads inside the frame. Where a nearby alternate is available, the planner also saves it. All road conditions start unverified. In areas with incomplete coverage, few eligible roads or disconnected stops, try moving a stop or adjusting the frame. The field desk supports adding places and connections manually.
 
 Discovering new roads requires internet access. Once saved, the field workspace includes geographic bounds, road geometry, reference roads, source way IDs and reports. It works offline in the downloaded release. The hosted site and localhost preview also display online street tiles while browsing. Opening the single HTML file directly uses a bundled world outline and the downloaded road overlay.
 
-For the bundled offline example, open **Team maps → How it works → Open Sonai demo**. Once you have a workspace, the **Saved maps** dropdown lets you reopen it, try the other example, or select **Choose a map area** to return to the world map. Reopening an example keeps its reports. **Explore Cachar** opens the regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
+For the bundled offline example, open **How it works → Can I explore a map offline? → Open Sonai demo**. Once you have a workspace, the **Saved maps** dropdown lets you reopen it, try the other example, or select **Choose a map area** to return to the world map. Reopening an example keeps its reports. **Explore Cachar** opens the regional picker with 14 named access points. Data sources and selection limits are in [AREA-DATA.md](AREA-DATA.md).
 
 ## Coordinate an air-support request
 
@@ -22,7 +24,7 @@ In a saved field desk, open **Network → Village access → Request air support
 
 When road access changes, the desk flags the outstanding request. A coordinator can keep it open or close it with a reason. **Record delivery** captures the quantity received, the time and who confirmed it. Closing a request preserves any undelivered balance. **Export brief** downloads a printable HTML handover with the latest balance. Open the file in a browser to print or save it as a PDF. A workspace JSON export includes the full request and receipt history. The coordinator shares the brief with the relief control room and the aviation operator handles feasibility and approval.
 
-**Try the offline exercise:** In **Team maps → How it works**, select **Try air-support example**. Riverside shelter has requested 40 cartons. Record delivery of 25, then go to **Network → Record field report**, select **East bypass**, and report it open. Shelter lane is already reported open, so this establishes an alternate truck route. Open **Review air requests** to see the road evidence and the 15 cartons still outstanding. Reopening the example restores its saved state.
+**Try the offline exercise:** In **How it works → How do air requests and deliveries work?**, select **Try air-support example**. Riverside shelter has requested 40 cartons. Record delivery of 25, then go to **Network → Record field report**, select **East bypass**, and report it open. Shelter lane is already reported open, so this establishes an alternate truck route. Open **Review air requests** to see the road evidence and the 15 cartons still outstanding. Reopening the example restores its saved state.
 
 ## Use your own map
 
@@ -38,10 +40,10 @@ Select **Team maps → Saved maps → Delete map** to remove one workspace, incl
 
 ## One-minute walkthrough
 
-1. Select **Overview** under **Training exercise**. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
+1. Open **Training exercise**. Eight villages are tracked. Three are reachable, four uncertain, and one isolated.
 2. Call the field volunteer at Market Bridge. The exercise report confirms a truck crossed it. Ujanpara, Kamaltola and Dhankandi become reachable.
 3. Check Canal Road. It is closed. Rupnagar remains uncertain because an unverified detour exists.
-4. Old Ford and Hill Pass now tie. Both are needed for the Rupnagar detour. Choosing Old Ford reveals its closure, which eliminates the detour. The desk now classifies all eight villages. Open Field log to inspect the evidence in order.
+4. Old Ford and Hill Pass now tie. Both are needed for the Rupnagar detour. Choosing Old Ford reveals its closure, which eliminates the detour. The desk now classifies all eight villages. Expand **Field log** below the map to inspect the evidence in order.
 5. Undo the last call or restart the exercise. Try checking Hill Pass first and compare what you learned.
 
 The scenario has fixed answers, so alternative call orders can be compared fairly. Calling a volunteer reveals an authored message. It never places a real call.

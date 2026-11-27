@@ -5,10 +5,46 @@
 <div class="navlabel">WORKSPACE</div><nav aria-label="Workspace" id="nav"></nav>
 <div class="sidefoot"><div class="scenario-block"><span class="signal" data-icon="signal"></span><div><strong>Training channel</strong><small>Local simulation</small></div></div><button id="guideSide" class="guide"><i data-icon="book"></i> How it works</button></div></aside>
 <div class="shell"><header class="top"><div class="crumb"><button id="mobileMenu" aria-label="Toggle navigation" aria-expanded="false" data-icon="menu"></button><i data-icon="grid"></i><span>Workspace</span><b>/</b><strong id="crumb">Overview</strong></div><div class="exercise"><span></span> Simulation mode</div></header>
-<main id="main"><section class="heading"><div><div class="eyebrow" id="eyebrow">FIELD OPERATIONS</div><h1 id="title">Operations overview</h1><p id="subtitle">Coordinate relief access across the Barak Valley exercise network.</p></div><div class="head-actions"><button data-view="team" id="myMap" class="primary">Explore team maps</button><button id="brief" class="secondary"><i data-icon="book"></i> Scenario brief</button></div></section>
+<main id="main" tabindex="-1"><section class="heading"><div><div class="eyebrow" id="eyebrow">FIELD OPERATIONS</div><h1 id="title">Operations overview</h1><p id="subtitle">Coordinate relief access across the Barak Valley exercise network.</p></div><div class="head-actions"><button data-view="team" id="myMap" class="primary">Explore team maps</button><button id="brief" class="secondary"><i data-icon="book"></i> How it works</button></div></section>
 <div id="stats" class="stats"></div>
 <div id="operations" class="operations"><section class="mapcard card"><div class="cardhead"><div><span class="prefix"><i class="mini-line"></i> NETWORK INTELLIGENCE</span><h2>Access map</h2></div><button class="iconbtn" id="expandMap" title="Expand map" aria-label="Expand map" data-icon="expand"></button></div><div id="mapstage" class="mapstage"><canvas id="map" aria-label="Relief road network, equivalent data in Village access and the crossing selector"></canvas><div class="mapstamp"><span class="led"></span> BARAK VALLEY <em>/</em> EXERCISE</div><div class="maptools"><button id="zoomIn" aria-label="Zoom in">+</button><button id="zoomOut" aria-label="Zoom out">−</button><button id="fit" title="Fit network" aria-label="Fit network" data-icon="target"></button></div><div class="north">N<span>▲</span></div></div><div class="legend"><span><b class="line good"></b>Open road</span><span><b class="line warn"></b>Unverified</span><span><b class="line bad"></b>Closed</span><span><b class="depotkey"></b>Depot</span></div></section>
 <section class="dispatch card"><div class="cardhead"><div><span class="prefix"><i class="mini-line coral"></i> FIELD DESK</span><h2>Verification queue</h2></div><i class="headicon" data-icon="radio"></i></div><div id="dispatchBody"></div></section></div>
 <section id="teamPanel" hidden></section><div id="lower"></div><footer class="pagefoot">Raahat Relay <span>•</span> Flood response planning exercise</footer></main></div>
+<template id="deskGuide">
+  <h2>How Raahat Relay works</h2>
+  <p class="guide-intro">You’re the coordinator at the depot. A volunteer calls in a road condition. You record it here and check which villages a relief truck can reach.</p>
+  <details data-topic="start"><summary>How do I start a team map?</summary>
+    <p>On <strong>Team maps</strong>, search for a town or enter latitude and longitude. Zoom in to frame a neighbourhood up to 25 km², then choose <strong>Choose map area</strong> to download the local roads. This step needs internet.</p>
+    <ol><li>Tap a highlighted road for your depot, where trucks start.</li><li>Tap a road for each destination. Choose one to three villages or shelters and name the stops.</li><li>Name the workspace and select <strong>Open field desk</strong>. The roads start unverified.</li></ol>
+    <p>For a local sketch, choose <strong>Create map</strong>, optionally add a map image, then use <strong>Add place</strong> and <strong>Connect places</strong>. A junction joins roads. A village is a destination the desk checks.</p>
+  </details>
+  <details data-topic="roads"><summary>Which road should I check, and why?</summary>
+    <p>In <strong>Network</strong>, start with the suggested road or choose another. Read <strong>If reported open</strong> and <strong>If reported closed</strong>. The desk names the villages whose access that answer would settle and rings them on the map.</p>
+    <p>Sometimes several checks are equally informative. Choose one your team can verify. If neither answer settles any village yet, other roads on the route may also need reports.</p>
+  </details>
+  <details data-topic="reports"><summary>What do I do when a volunteer calls?</summary>
+    <p>Choose the road, then <strong>Record field report</strong>. Enter whether a truck could pass, who saw it, and when they saw it. Save the report and check <strong>Village access</strong>. The newest observation time for each road determines its current status.</p>
+    <ul><li><strong>Reported route</strong> means every road on at least one route from the depot was reported open.</li><li><strong>Needs verification</strong> means a possible route still has an unknown road.</li><li><strong>Mapped routes blocked</strong> means every mapped route includes a reported closure.</li><li><strong>No route mapped</strong> means the map lacks a connection to the depot.</li></ul>
+    <p>Open <strong>Report history</strong> to read the observations behind these changes.</p>
+  </details>
+  <details data-topic="air"><summary>How do air requests and deliveries work?</summary>
+    <p>Choose <strong>Request air support</strong> beside a village. Record the supplies, quantity, weight, deadline and receiving team. Use <strong>Export brief</strong> for a printable handover to the control room. The aviation operator handles flight approval.</p>
+    <p>If road access changes, review the request and decide whether to keep it open. Use <strong>Record delivery</strong> when the receiver confirms supplies arrived. A receipt for 25 of 40 cartons leaves 15 outstanding.</p>
+    <button type="button" class="secondary" id="airExample">Try air-support example</button>
+  </details>
+  <details data-topic="save"><summary>Where is my work saved, and how do I hand it over?</summary>
+    <p>Your map, reports and receipts save automatically in this browser. Reopen them through <strong>Saved maps</strong>. The downloaded app can use saved workspaces offline. Clearing site data removes the local copies.</p>
+    <p><strong>Export workspace</strong> downloads a JSON backup. Another coordinator can use <strong>Import workspace</strong> to open a separate copy. Changes on one device stay there. Use <strong>Delete map</strong> to remove a saved map after confirming its name.</p>
+  </details>
+  <details data-topic="training"><summary>How do I practise before using my own map?</summary>
+    <p>In the <strong>Training exercise</strong>, you have three simulated calls to assess truck access to eight villages. Read the suggested crossing, choose <strong>Call field volunteer</strong>, then read the report and see which villages changed. Expand <strong>Village access</strong> to inspect a route or <strong>Field log</strong> to read and undo a call.</p>
+    <p>The exercise uses fictional road conditions. Your practice calls are saved separately from your team maps. The historical backdrop comes from the <a href="https://www.nrsc.gov.in/nrscnew/assets/pdf/maps_dms/Cachar_Assam_2022_VAP.pdf" rel="noopener noreferrer" target="_blank">NRSC Cachar flood assessment</a>.</p>
+    <button type="button" class="secondary" id="guideTrain">Open training exercise</button>
+  </details>
+  <details data-topic="examples"><summary>Can I explore a map offline?</summary>
+    <p>Sonai opens a ready-made network with unverified roads. Explore Cachar lets you choose a depot and three destinations in a bundled regional map. Both work in the downloaded app without internet.</p>
+    <div class="actions"><button type="button" class="secondary" id="openSonaiGuide">Open Sonai demo</button><button type="button" class="secondary" id="openExample">Explore Cachar</button></div>
+  </details>
+</template>
 <dialog id="dialog"><div class="dialog-top"><div class="eyebrow" id="dialogKicker"></div><button id="closeDialog" aria-label="Close dialog" class="iconbtn" data-icon="x"></button></div><div id="dialogBody"></div></dialog><div id="notice" role="status" aria-live="polite"></div>
 <script src="engine.js"></script><script src="cartography.js"></script><script src="air-support.js"></script><script src="team-model.js"></script><script src="cachar.js"></script><script src="vendor/leaflet/leaflet.js"></script><script src="regional.js"></script><script src="picker-model.js"></script><script src="picker.js"></script><script src="area.js"></script><script src="world-outline.js"></script><script src="world-roads.js"></script><script src="world-services.js"></script><script src="world-picker.js"></script><script src="air-desk.js"></script><script src="team.js"></script><script src="app.js"></script></body></html>

@@ -35,3 +35,46 @@
 @media(max-width:420px){.air-new .team-field{width:100%}.air-card-head{gap:6px}}
 
 .air-alert .air-updated{font-size:13px;margin-top:5px;color:#67523f}
+
+.desk-start {
+  display:flex; align-items:center; justify-content:space-between; gap:22px; flex-wrap:wrap;
+  margin-top:22px; padding:19px 22px; border:1px solid #cfded1; border-left:4px solid #557d63;
+  border-radius:10px; background:#eef4ec;
+}
+.desk-start h2 { font-size:22px; }
+.desk-start p { margin:5px 0 0; color:#465c4f; max-width:65ch; }
+.start-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+.start-actions a { text-decoration:none; }
+.team-side h2 { margin:0 0 14px; }
+.team-side .team-field select { text-overflow:ellipsis; }
+.impact-outcomes { border-block:1px solid var(--border); margin:14px 0 10px; padding-block:4px; }
+.impact-outcomes > div { margin:10px 0; padding-left:10px; border-left:3px solid #8aaa8c; }
+.impact-outcomes > div + div { border-color:#d28b72; }
+.impact-outcomes h4 { margin:0 0 2px; font-size:14px; }
+.impact-outcomes p { margin:0; color:#344e41; font-size:16px; }
+.team-side .road-source { margin:12px 0 1px; }
+.team-side button + button { margin-left:5px; }
+.impact-key { display:flex; align-items:center; gap:8px; margin-bottom:5px; color:#2c4e46; font-weight:600; }
+.impact-key i { height:13px; width:13px; flex:none; border-radius:50%; border:2px solid #16818d; }
+.affected-row td:first-child { box-shadow:inset 3px 0 #268a94; background:#eef7f6; }
+.report-result:not(:empty) { margin:10px 0; padding:12px 15px; color:#24523d; background:#e9f3e8; border-radius:7px; }
+.report-result:empty { margin:0; }
+.training-section { margin-top:14px; }
+.training-section summary, #dialogBody details[data-topic] > summary {
+  cursor:pointer; padding:14px 18px; font-weight:650; color:var(--forest);
+}
+.training-section summary span { margin-left:10px; font-size:14px; color:var(--muted); font-weight:450; }
+.training-section[open] summary { border-bottom:1px solid var(--border); }
+summary:focus-visible { outline:3px solid #da7731; outline-offset:-3px; }
+dialog:has(details[data-topic]) { width:min(620px, calc(100% - 24px)); }
+#dialogBody .guide-intro { font-size:16px; }
+#dialogBody details[data-topic] { border-top:1px solid var(--border); }
+#dialogBody details[data-topic] > summary { padding:13px 1px; }
+#dialogBody details[data-topic] p, #dialogBody details[data-topic] li { font-size:16px; }
+#dialogBody details[data-topic] > button, #dialogBody details[data-topic] .actions { margin:0 0 14px; }
+@media(max-width:710px) {
+  .desk-start { padding:15px; gap:12px; }
+  .world-picker .picker-panel { grid-row:1; }
+  .world-picker:has(#pickWorldStops:not([hidden])) .picker-panel { grid-row:auto; }
+  .training-section summary span { display:block; margin-left:16px; }
+}
