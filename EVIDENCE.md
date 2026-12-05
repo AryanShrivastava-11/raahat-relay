@@ -1,8 +1,20 @@
 # Codex evidence pack
 
+## Why I changed the first demo
+
+When I tried the flood exercise, I could choose which road to check. But the villages and roads had already been chosen for me. My first question was how a relief coordinator could use this for their own area. I wanted someone to open Team maps, find a place they recognise, and choose their own depot and destinations. I kept the three-call exercise so a first-time visitor could learn what a road report changes.
+
+I developed the concept with Codex, made the product decisions and tested the map myself. I asked Codex to propose technical approaches, implement the changes and check them. Three decisions show how we worked together.
+
+| What I noticed or asked for | What Codex implemented and checked |
+| --- | --- |
+| Choosing an area on a familiar map felt easier than drawing roads or preparing JSON. I wanted to choose places beyond Sonai and reopen an example without creating a duplicate. | Codex built an area picker that turns OpenStreetMap roads into a local workspace. It checked area selection in Jaipur and Porto, then verified that reopening Sonai preserved a recorded closure. |
+| In Brookefield I could see a cross street that the planner had skipped. I marked it in a screenshot. I also wanted to remove a road I had added by mistake. | Codex reproduced the missing section of 1st Main Road, revised the road selection and grouped sections by street. It also tested tracing the missing connection in an older workspace and deleting it after recording a report. |
+| I asked what the coordinator could do when supplies might need to travel by air. | Codex added cargo requests linked to a destination’s road reports. In the Riverside exercise it checked that receiving 25 of 40 cartons left 15 outstanding, and that reopening a road prompted the coordinator to review the request. |
+
 ## Understand
 
-The user requested a serious, real-world hackathon project and asked for a plain-language explanation before implementation. The project narrowed to a coordinator deciding which crossing to verify with a limited call budget during a flood exercise. The Cachar satellite flood assessment supplies historical context. Local roads and volunteers were simulated. Field interviews and operational validation are pending.
+The problem we chose was deciding which road report to request when a coordinator has limited calls and several villages to reach. The Cachar satellite flood assessment supplied historical context. The training roads and volunteer reports were simulated. Field interviews and operational validation are pending.
 
 ## Plan
 
@@ -26,7 +38,7 @@ README.md includes the problem, algorithm, demo script, file guide, scope, sourc
 
 ## Ship
 
-The release includes a browser-openable single-file demo and the full source project. The local preview was served over HTTP and exercised in the in-app browser. Public GitHub publication and the competition submission are separate later steps.
+The release includes a browser-openable single-file demo and the full source project. The local preview was served over HTTP and exercised in the in-app browser. The [public source repository](https://github.com/AryanShrivastava-11/raahat-relay) and [live field desk](https://raahat-relay-fielddesk.gauzyhouse2.chatgpt.site) are available for review.
 
 ## Automate
 
@@ -44,7 +56,7 @@ The training renderer formerly drew three overlapping copies of the terrain. It 
 
 ## Tie explanation and map deletion
 
-A user questioned the last call after Market Bridge and Canal Road. Simulating both outcomes for Old Ford and Hill Pass gives identical scores. Each closure rules out the Rupnagar detour. Each open result leaves its other crossing unknown. Charpara's embankment is already closed. The queue now identifies tied recommendations and names the villages affected by each possible answer. A regression test covers both choices.
+I questioned the last call after Market Bridge and Canal Road. Simulating both outcomes for Old Ford and Hill Pass gives identical scores. Each closure rules out the Rupnagar detour. Each open result leaves its other crossing unknown. Charpara's embankment is already closed. The queue now identifies tied recommendations and names the villages affected by each possible answer. A regression test covers both choices.
 
 Browser checks replayed the first two calls and verified both options display “tied first”. A separate test workspace held two disposable custom maps. Cancelling a deletion preserved the selection. Confirming deletion removed the named map after a reload and preserved the other map. All 15 automated tests passed; the synthetic benchmark results were unchanged.
 
@@ -85,12 +97,12 @@ Two fresh browser origins reproduced the dropdown snapping back to the first exa
 
 ## First visit, selected-road explanations and training navigation
 
-A coordinator questioned how an unfamiliar road name relates to village access. The previous team card described the first ranked road even after selecting a different one. The updated card, map rings and village table all follow the selected road. The existing ranking policy still determines the suggested check. The first visit offers an area search and a separate three-call exercise. Training now has one navigation entry, with village routes and field history available on the same screen.
+During the first-visit redesign, we reviewed how the desk explains the effect of checking an unfamiliar road. The previous team card described the first ranked road even after selecting a different one. The updated card, map rings and village table all follow the selected road. The existing ranking policy still determines the suggested check. The first visit offers an area search and a separate three-call exercise. Training now has one navigation entry, with village routes and field history available on the same screen.
 
 On a fresh browser origin, Find my area focused the search field. In training, calling Market Bridge updated three villages, expanding the field log showed the observation, and undo restored the call. Opening the guide from training exposed its practice instructions. Its offline-map shortcut opened Sonai. The initial road named Amjurghat and Binnakandi under the closure outcome. Selecting the J3–J37 road removed those names, and returning to the suggestion restored them. Recording the suggested closure changed those same two villages to Mapped routes blocked. The air-support guide opened the Riverside example with its original 40 cartons outstanding. At a 390-pixel viewport, the network and scrollable guide fitted the screen. These browser checks used fictional observations on a local origin. No participant usability trial has been conducted.
 
 ## Missing Brookefield cross street and section editing
 
-The coordinator supplied screenshots of a depot, three destinations and a missing cross street near 12.962, 77.713. Approximate stop positions on a downloaded Brookefield OpenStreetMap extract reproduced the previous 14 section labels in sequence. The old algorithm omitted the stretch of 1st Main Road on OSM way 29457689 between 2nd Cross Road and Arvind Avenue. The updated planner included that stretch, producing 20 unverified reporting sections under nine street entries. The coordinates were reconstructed from the screenshots.
+I supplied screenshots of a depot, three destinations and a missing cross street near 12.962, 77.713. Approximate stop positions on a downloaded Brookefield OpenStreetMap extract reproduced the previous 14 section labels in sequence. The old algorithm omitted the stretch of 1st Main Road on OSM way 29457689 between 2nd Cross Road and Arvind Avenue. The updated planner included that stretch, producing 20 unverified reporting sections under nine street entries. The coordinates were reconstructed from the screenshots.
 
 The standalone browser release imported the previous workspace JSON. Its 14 sections appeared under eight street entries. A trace connected two existing road interiors along the missing cross street, a field report was recorded on it, and cancelling a deletion kept it selected. Confirming deletion and reloading preserved the tagged historical observation. In the regenerated map, placing a school shelter directly on the cross street gave it a mapped connection requiring verification. Tests exercise street grouping, automatic cross streets, stored geometry, splitting, saved observations and removal.
